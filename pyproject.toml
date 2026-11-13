@@ -1,0 +1,15 @@
+[project]
+name = "comfyui-prompt-ai-art-selector"
+version = "0.1.0"
+description = "Prompt-AI.ART prompt selector, local library and cloud save for ComfyUI"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Prompt-AI.ART" }]
+keywords = ["comfyui", "prompt", "ai", "prompt-management"]
+
+[tool.comfy]
+PublisherId = "prompt-ai-art"
+DisplayName = "Prompt-AI.ART Selector"
+Icon = "https://prompt-ai.art/favicon.svg"
+Repository = "https://github.com/prompt-ai-art/comfyui-prompt-ai-art-selector"

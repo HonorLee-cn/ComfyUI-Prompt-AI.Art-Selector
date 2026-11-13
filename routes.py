@@ -1,0 +1,345 @@
+"""Local proxy routes for the Prompt-AI.ART ComfyUI node.
+
+The API key is read from a 0600 file on the ComfyUI host and is never sent to
+JavaScript. All cloud calls are proxied through these same-origin routes.
+"""
+from __future__ import annotations
+
+import asyncio
+import uuid
+from typing import Any, Optional
+from urllib.parse import urlencode
+
+import aiohttp
+from aiohttp import web
+
+from server import PromptServer  # type: ignore  # provided by ComfyUI
+
+from . import local_library
+from .images import list_images, read_image, save_upload
+from .security import UnsafePathError
+from .storage import clear_api_key, get_api_key, load_settings, public_settings, save_api_key, save_settings
+
+routes = PromptServer.instance.routes
+
+
+def _error(message: str, status: int = 400) -> web.Response:
+    return web.json_response({"error": message}, status=status)
+
+
+def _api_base() -> str:
+    return load_settings()["api_base"].rstrip("/") + "/api/v1"
+
+
+def _cloud_headers() -> dict[str, str]:
+    key = get_api_key()
+    if not key:
+        raise PermissionError("未绑定 API Key")
+    return {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+
+
+async def _cloud_json(
+    method: str,
+    path: str,
+    *,
+    params: Optional[dict[str, Any]] = None,
+    json_body: Optional[dict[str, Any]] = None,
+    form: Optional[aiohttp.FormData] = None,
+) -> Any:
+    headers = _cloud_headers()
+    timeout = aiohttp.ClientTimeout(total=25)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.request(
+            method,
+            f"{_api_base()}{path}",
+            headers=headers,
+            params=params,
+            json=json_body,
+            data=form,
+        ) as response:
+            payload = await response.json(content_type=None)
+            if response.status >= 400:
+                message = "云端请求失败"
+                if isinstance(payload, dict):
+                    message = payload.get("error", {}).get("message") or message
+                raise RuntimeError(f"{message}（HTTP {response.status}）")
+            return payload
+
+
+def _absolute_media(api_base: str, prompt: dict[str, Any]) -> dict[str, Any]:
+    media_items = []
+    for item in prompt.get("media") or []:
+        copied = dict(item)
+        url = copied.get("url")
+        if isinstance(url, str) and url.startswith("/"):
+            copied["url"] = api_base + url
+        variants = copied.get("variants")
+        if isinstance(variants, dict):
+            copied["variants"] = {
+                name: (api_base + value if isinstance(value, str) and value.startswith("/") else value)
+                for name, value in variants.items()
+            }
+        media_items.append(copied)
+    prompt = dict(prompt)
+    prompt["media"] = media_items
+    prompt["preview"] = (
+        (media_items[0].get("variants") or {}).get("m")
+        or (media_items[0].get("variants") or {}).get("s")
+        or media_items[0].get("url")
+        if media_items
+        else None
+    )
+    return prompt
+
+
+def _prompt_scope(prompt: dict[str, Any]) -> str:
+    review = prompt.get("review") or {}
+    if review.get("blockedAt"):
+        return "blocked"
+    if review.get("status") == "pending":
+        return "pending"
+    if prompt.get("isPublic"):
+        return "public"
+    return "private"
+
+
+def _map_cloud_prompt(api_base: str, prompt: dict[str, Any], with_scope: bool) -> dict[str, Any]:
+    mapped = _absolute_media(api_base, prompt)
+    mapped["tags"] = [
+        tag.get("nameZh") or tag.get("nameEn") or tag.get("slug")
+        for tag in (prompt.get("tags") or [])
+        if isinstance(tag, dict)
+    ]
+    if with_scope:
+        mapped["status"] = _prompt_scope(prompt)
+    return mapped
+
+
+@routes.get("/prompt_ai_art/api/settings")
+async def get_settings(_request: web.Request) -> web.Response:
+    return web.json_response(public_settings())
+
+
+@routes.post("/prompt_ai_art/api/settings")
+async def update_settings(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+    except Exception:
+        return _error("请求格式错误")
+
+    try:
+        save_settings(
+            api_base=body.get("apiBase"),
+            web_base=body.get("webBase"),
+        )
+        if body.get("clearApiKey"):
+            clear_api_key()
+        elif body.get("apiKey"):
+            save_api_key(str(body["apiKey"]))
+    except (ValueError, OSError) as error:
+        return _error(str(error))
+
+    return web.json_response(public_settings())
+
+
+@routes.post("/prompt_ai_art/api/settings/test")
+async def test_settings(_request: web.Request) -> web.Response:
+    try:
+        me = await _cloud_json("GET", "/auth/me")
+    except PermissionError as error:
+        return _error(str(error), 401)
+    except Exception as error:
+        return _error(str(error), 502)
+
+    return web.json_response({"ok": True, "user": me.get("user"), **public_settings()})
+
+
+@routes.get("/prompt_ai_art/api/local/prompts")
+async def local_list(request: web.Request) -> web.Response:
+    allow_nsfw = request.query.get("nsfw", "false").lower() == "true"
+    data = local_library.list_prompts(
+        query=request.query.get("q", ""),
+        tag=request.query.get("tag", ""),
+        allow_nsfw=allow_nsfw,
+        limit=int(request.query.get("limit", "50") or 50),
+        offset=int(request.query.get("offset", "0") or 0),
+    )
+    return web.json_response({"data": data})
+
+
+@routes.post("/prompt_ai_art/api/local/prompts")
+async def local_create(request: web.Request) -> web.Response:
+    try:
+        body = await request.json()
+        created = local_library.create_prompt(body)
+    except Exception as error:
+        return _error(str(error))
+    return web.json_response({"prompt": created}, status=201)
+
+
+@routes.patch("/prompt_ai_art/api/local/prompts/{prompt_id}")
+async def local_update(request: web.Request) -> web.Response:
+    try:
+        prompt_id = int(request.match_info["prompt_id"])
+        body = await request.json()
+        updated = local_library.update_prompt(prompt_id, body)
+    except Exception as error:
+        return _error(str(error))
+    if not updated:
+        return _error("本地词条不存在", 404)
+    return web.json_response({"prompt": updated})
+
+
+@routes.delete("/prompt_ai_art/api/local/prompts/{prompt_id}")
+async def local_delete(request: web.Request) -> web.Response:
+    try:
+        prompt_id = int(request.match_info["prompt_id"])
+    except ValueError:
+        return _error("无效 ID")
+    if not local_library.delete_prompt(prompt_id):
+        return _error("本地词条不存在", 404)
+    return web.json_response({"ok": True})
+
+
+@routes.get("/prompt_ai_art/api/cloud/prompts")
+async def cloud_list(request: web.Request) -> web.Response:
+    scope = request.query.get("scope", "public")
+    api_base = load_settings()["api_base"].rstrip("/")
+    params: dict[str, Any] = {
+        "limit": min(int(request.query.get("limit", "50") or 50), 60),
+    }
+    if request.query.get("q"):
+        params["q"] = request.query["q"]
+    if request.query.get("tags"):
+        params["tags"] = request.query["tags"]
+
+    if scope == "mine":
+        if not get_api_key():
+            return _error("未绑定 API Key，无法读取“我的词库”", 401)
+        path = "/me/prompts"
+        with_scope = True
+    else:
+        path = "/prompts"
+        with_scope = False
+
+    try:
+        payload = await _cloud_json("GET", path, params=params)
+    except PermissionError as error:
+        return _error(str(error), 401)
+    except Exception as error:
+        return _error(str(error), 502)
+
+    data = [
+        _map_cloud_prompt(api_base, prompt, with_scope)
+        for prompt in (payload.get("data") or [])
+    ]
+    return web.json_response({"data": data})
+
+
+@routes.post("/prompt_ai_art/api/cloud/save")
+async def cloud_save(request: web.Request) -> web.Response:
+    if not get_api_key():
+        return _error("未绑定 API Key，可改存本地", 401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return _error("请求格式错误")
+
+    api_base = load_settings()["api_base"].rstrip("/")
+    media_ids: list[str] = []
+
+    try:
+        image_path = body.get("imagePath")
+        if image_path:
+            content, content_type = read_image(str(image_path), thumb=False)
+            form = aiohttp.FormData()
+            form.add_field(
+                "file",
+                content,
+                filename="comfyui.png",
+                content_type=content_type,
+            )
+            uploaded = await _cloud_json("POST", "/media", form=form)
+            media_id = (uploaded.get("media") or {}).get("id")
+            if media_id:
+                media_ids.append(media_id)
+
+        prompt_payload = {
+            "title": body.get("title") or None,
+            "promptZh": body.get("promptZh") or None,
+            "promptEn": body.get("promptEn") or None,
+            "negativePrompt": body.get("negativePrompt") or None,
+            "tags": body.get("tags") or [],
+            "nsfwLevel": int(body.get("nsfwLevel") or 0),
+            "mediaIds": media_ids,
+            "source": "comfyui",
+            "sourceUrl": body.get("sourceUrl") or None,
+            "sourceSite": "comfyui",
+            "clientRef": str(uuid.uuid4()),
+        }
+        created = await _cloud_json("POST", "/prompts", json_body=prompt_payload)
+    except PermissionError as error:
+        return _error(str(error), 401)
+    except Exception as error:
+        return _error(str(error), 502)
+
+    prompt = created.get("prompt") or {}
+    return web.json_response(
+        {"ok": True, "prompt": _map_cloud_prompt(api_base, prompt, True)},
+        status=201,
+    )
+
+
+@routes.get("/prompt_ai_art/api/images")
+async def image_list(request: web.Request) -> web.Response:
+    try:
+        data = list_images(
+            request.query.get("root", "input"),
+            request.query.get("subdir", ""),
+            int(request.query.get("limit", "120") or 120),
+        )
+    except UnsafePathError as error:
+        return _error(str(error), 400)
+    except Exception as error:
+        return _error(str(error), 500)
+    return web.json_response({"data": data})
+
+
+@routes.get("/prompt_ai_art/api/image")
+async def image_serve(request: web.Request) -> web.Response:
+    try:
+        content, content_type = read_image(
+            request.query.get("path", ""),
+            thumb=request.query.get("thumb", "0") in ("1", "true"),
+        )
+    except UnsafePathError as error:
+        return _error(str(error), 400)
+    except FileNotFoundError:
+        return _error("图片不存在", 404)
+    except Exception as error:
+        return _error(str(error), 500)
+
+    response = web.Response(body=content, content_type=content_type)
+    response.headers["Cache-Control"] = "private, max-age=60"
+    return response
+
+
+@routes.post("/prompt_ai_art/api/images/upload")
+async def image_upload(request: web.Request) -> web.Response:
+    if request.content_length and request.content_length > 21 * 1024 * 1024:
+        return _error("图片超过 20MB", 413)
+
+    try:
+        post = await request.post()
+        upload = post.get("file")
+        if upload is None or not getattr(upload, "file", None):
+            return _error("缺少文件")
+        data = upload.file.read()
+        saved = save_upload(upload.filename or "upload.png", data)
+    except UnsafePathError as error:
+        return _error(str(error), 400)
+    except Exception as error:
+        return _error(str(error), 400)
+
+    return web.json_response({"ok": True, "image": saved})
