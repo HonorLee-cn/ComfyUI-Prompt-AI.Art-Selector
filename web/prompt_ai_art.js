@@ -899,7 +899,6 @@ function setupNode(node) {
       getValue: () => textareaElement.value,
       setValue: (value) => {
         textareaElement.value = value ?? "";
-        if (widget) widget.value = textareaElement.value;
       },
       getMinHeight: () => 190,
       getHeight: () => 210,
