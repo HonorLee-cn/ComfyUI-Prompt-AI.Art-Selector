@@ -646,6 +646,48 @@
   gap: 14px;
 }
 
+/* Grid mode is an image-first gallery, not a text list. */
+.promptai-list.grid .promptai-card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+}
+
+.promptai-list.grid .promptai-card-media {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
+.promptai-list.grid .promptai-card-info {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 38px 10px 10px;
+  gap: 4px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.72) 42%,
+    rgba(0, 0, 0, 0.94) 100%
+  );
+}
+
+.promptai-list.grid .promptai-card-info h3 {
+  color: #fff;
+  font-size: 13px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+.promptai-list.grid .promptai-card-info p,
+.promptai-list.grid .promptai-card-tags {
+  display: none;
+}
+
+.promptai-list.grid .promptai-card-info small {
+  color: #d4d4d4;
+}
+
 .promptai-list.masonry {
   display: block;
   column-width: 220px;
