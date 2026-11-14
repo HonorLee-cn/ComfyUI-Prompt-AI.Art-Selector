@@ -647,7 +647,9 @@ async function openLibraryModal(node, textareaElement) {
 
   const status = document.createElement("p");
   status.className = "promptai-status";
-  const list = div("promptai-list grid");
+  const list = div("promptai-list");
+  const track = div("promptai-track grid");
+  list.append(track);
 
   libraryView.append(
     headingRow,
@@ -695,7 +697,7 @@ async function openLibraryModal(node, textareaElement) {
 
   function setView(next) {
     viewMode = next;
-    list.className = `promptai-list ${next}`;
+    track.className = `promptai-track ${next}`;
     gridButton.classList.toggle("active", next === "grid");
     masonryButton.classList.toggle("active", next === "masonry");
     try {
@@ -908,7 +910,7 @@ async function openLibraryModal(node, textareaElement) {
     offset = 0;
     hasMore = true;
     loading = false;
-    list.innerHTML = "";
+    track.innerHTML = "";
     count.textContent = "";
   }
 
@@ -921,7 +923,7 @@ async function openLibraryModal(node, textareaElement) {
     const hint = document.createElement("span");
     hint.textContent = t("emptyHint");
     empty.append(icon, message, hint);
-    list.append(empty);
+    track.append(empty);
   }
 
   async function load(reset = true) {
@@ -972,7 +974,7 @@ async function openLibraryModal(node, textareaElement) {
         showEmpty();
         return;
       }
-      for (const prompt of prompts) list.append(createCard(prompt));
+      for (const prompt of prompts) track.append(createCard(prompt));
       if (hasMore && list.scrollHeight <= list.clientHeight + 40) {
         setTimeout(() => {
           if (seq === requestSeq) void load(false);

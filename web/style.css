@@ -637,28 +637,31 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: 2px 2px 10px;
-  align-content: start;
 }
 
-.promptai-list.grid {
+.promptai-track {
+  width: 100%;
+}
+
+.promptai-track.grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
   gap: 14px;
 }
 
 /* Grid mode is an image-first gallery, not a text list. */
-.promptai-list.grid .promptai-card {
+.promptai-track.grid .promptai-card {
   position: relative;
   aspect-ratio: 4 / 5;
 }
 
-.promptai-list.grid .promptai-card-media {
+.promptai-track.grid .promptai-card-media {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
 }
 
-.promptai-list.grid .promptai-card-info {
+.promptai-track.grid .promptai-card-info {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -673,22 +676,22 @@
   );
 }
 
-.promptai-list.grid .promptai-card-info h3 {
+.promptai-track.grid .promptai-card-info h3 {
   color: #fff;
   font-size: 13px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
 }
 
-.promptai-list.grid .promptai-card-info p,
-.promptai-list.grid .promptai-card-tags {
+.promptai-track.grid .promptai-card-info p,
+.promptai-track.grid .promptai-card-tags {
   display: none;
 }
 
-.promptai-list.grid .promptai-card-info small {
+.promptai-track.grid .promptai-card-info small {
   color: #d4d4d4;
 }
 
-.promptai-list.masonry {
+.promptai-track.masonry {
   display: block;
   column-width: 220px;
   column-gap: 14px;
@@ -713,7 +716,7 @@
     box-shadow 170ms ease;
 }
 
-.promptai-list.masonry .promptai-card {
+.promptai-track.masonry .promptai-card {
   display: flex;
   width: 100%;
   margin-bottom: 14px;
@@ -736,7 +739,7 @@
     #171717;
 }
 
-.promptai-list.masonry .promptai-card-media {
+.promptai-track.masonry .promptai-card-media {
   aspect-ratio: auto;
 }
 
@@ -748,7 +751,7 @@
   transition: transform 420ms ease, opacity 220ms ease;
 }
 
-.promptai-list.masonry .promptai-card-media img {
+.promptai-track.masonry .promptai-card-media img {
   height: auto;
   min-height: 100px;
 }
@@ -945,6 +948,11 @@
 
 .promptai-empty span {
   font-size: 10.5px;
+}
+
+.promptai-track.masonry .promptai-empty {
+  column-span: all;
+  width: 100%;
 }
 
 /* Settings tab ------------------------------------------------------------ */
@@ -1490,7 +1498,7 @@
     border-top: 1px solid var(--promptai-border);
   }
 
-  .promptai-list.grid {
+  .promptai-track.grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
