@@ -7,7 +7,9 @@ const STRINGS = {
   zh: {
     select: "选择",
     libraryShort: "词库",
+    libraryButton: "提示词库",
     save: "保存",
+    saveButton: "保存提示词",
     clear: "清空",
     settings: "设置",
     settingsTab: "设置",
@@ -104,7 +106,9 @@ const STRINGS = {
   en: {
     select: "Select",
     libraryShort: "Library",
+    libraryButton: "Prompt Library",
     save: "Save",
+    saveButton: "Save Prompt",
     clear: "Clear",
     settings: "Settings",
     settingsTab: "Settings",
@@ -1506,11 +1510,11 @@ function setupNode(node) {
     };
     node.addWidget(
       "button",
-      t("libraryShort"),
+      t("libraryButton"),
       null,
       () => void openLibraryModal(node, proxy),
     );
-    node.addWidget("button", t("save"), null, () => void openSaveModal(node));
+    node.addWidget("button", t("saveButton"), null, () => void openSaveModal(node));
     node.addWidget("button", t("clear"), null, () => {
       proxy.value = "";
       node.setDirtyCanvas?.(true, true);
@@ -1524,12 +1528,12 @@ function setupNode(node) {
   const toolbar = div("promptai-toolbar");
 
   const selectButton = iconButton(
-    t("libraryShort"),
+    t("libraryButton"),
     "▦",
     "promptai-btn promptai-btn-primary",
   );
   const saveButton = iconButton(
-    t("save"),
+    t("saveButton"),
     "↓",
     "promptai-btn promptai-btn-ghost",
   );
