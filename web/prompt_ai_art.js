@@ -2,6 +2,7 @@ import { app } from "../../scripts/app.js";
 
 const API = "/prompt_ai_art/api";
 const NODE_CLASS = "PromptAIArtSelector";
+const BRAND_ICON = new URL("./prompt-ai-icon.png", import.meta.url).href;
 
 const STRINGS = {
   zh: {
@@ -327,11 +328,24 @@ function makeButton(label, className = "promptai-secondary") {
   return element;
 }
 
-function iconButton(label, icon, className = "promptai-secondary") {
+function iconButton(
+  label,
+  icon,
+  className = "promptai-secondary",
+  imageUrl = "",
+) {
   const element = makeButton("", className);
   const iconElement = document.createElement("span");
   iconElement.className = "promptai-btn-icon";
-  iconElement.textContent = icon;
+  if (imageUrl) {
+    const image = document.createElement("img");
+    image.className = "promptai-btn-logo";
+    image.src = imageUrl;
+    image.alt = "";
+    iconElement.append(image);
+  } else {
+    iconElement.textContent = icon;
+  }
   const textElement = document.createElement("span");
   textElement.textContent = label;
   element.append(iconElement, textElement);
@@ -1275,14 +1289,41 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   body.append(layout);
 }
 
+function segmentedIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.classList.add("promptai-segment-icon");
+  const paths =
+    name === "cloud"
+      ? ["M7 18h9a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 18Z"]
+      : ["M4 10.5 12 4l8 6.5V20H4Z", "M9 20v-5h6v5"];
+  for (const d of paths) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 function createSegmented(options, value, onChange = null) {
   const root = div("promptai-segmented");
   let current = value;
   const buttons = [];
 
   for (const option of options) {
-    const button = makeButton(option.label, "promptai-segment");
+    const button = makeButton("", "promptai-segment");
     button.dataset.value = String(option.value);
+    if (option.tone) button.dataset.tone = option.tone;
+    if (option.icon) button.append(segmentedIcon(option.icon));
+    const label = document.createElement("span");
+    label.textContent = option.label;
+    button.append(label);
     button.addEventListener("click", () => {
       current = option.value;
       render();
@@ -1540,16 +1581,16 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   );
   const nsfw = createSegmented(
     [
-      { value: 0, label: t("nsfwSfw") },
-      { value: 1, label: t("nsfwSuggestive") },
-      { value: 2, label: t("nsfwNsfw") },
+      { value: 0, label: t("nsfwSfw"), tone: "sfw" },
+      { value: 1, label: t("nsfwSuggestive"), tone: "suggestive" },
+      { value: 2, label: t("nsfwNsfw"), tone: "nsfw" },
     ],
     Number(localPrompt?.nsfwLevel || 0),
   );
   const target = createSegmented(
     [
-      { value: "local", label: t("localTarget") },
-      { value: "cloud", label: t("cloudTarget") },
+      { value: "local", label: t("localTarget"), tone: "local", icon: "local" },
+      { value: "cloud", label: t("cloudTarget"), tone: "cloud", icon: "cloud" },
     ],
     "local",
   );
@@ -1863,8 +1904,8 @@ function setupNode(node) {
   node.__promptAiSetup = true;
   injectStyle();
 
-  if (!node.color) node.color = "#171717";
-  if (!node.bgcolor) node.bgcolor = "#0b0b0b";
+  if (!node.color || node.color === "#171717") node.color = "#1f2a58";
+  if (!node.bgcolor || node.bgcolor === "#0b0b0b") node.bgcolor = "#121a42";
 
   const nativeIndex = (node.widgets || []).findIndex(
     (widget) => widget.name === "text",
@@ -1904,8 +1945,9 @@ function setupNode(node) {
 
   const selectButton = iconButton(
     t("libraryButton"),
-    "▦",
+    "",
     "promptai-btn promptai-btn-primary",
+    BRAND_ICON,
   );
   const saveButton = iconButton(
     t("saveButton"),
