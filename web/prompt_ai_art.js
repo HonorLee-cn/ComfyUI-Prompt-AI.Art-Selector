@@ -253,24 +253,47 @@ const STRINGS = {
 function detectLocale() {
   let value = "";
   try {
-    for (const key of [
-      "Comfy.Locale",
-      "Comfy.Settings.General.Locale",
-      "Locale",
-    ]) {
-      value = app.ui?.settings?.getSettingValue?.(key) || "";
-      if (value) break;
-    }
+    value = app.extensionManager?.setting?.get?.("Comfy.Locale") || "";
   } catch {
     value = "";
+  }
+  if (!value) {
+    try {
+      for (const key of [
+        "Comfy.Locale",
+        "Comfy.Settings.General.Locale",
+        "Locale",
+      ]) {
+        value = app.ui?.settings?.getSettingValue?.(key) || "";
+        if (value) break;
+      }
+    } catch {
+      value = "";
+    }
   }
   if (!value)
     value = localStorage.getItem("Comfy.Locale") || navigator.language || "en";
   return String(value).toLowerCase().startsWith("zh") ? "zh" : "en";
 }
 
-const LOCALE = detectLocale();
+let LOCALE = detectLocale();
 const t = (key) => STRINGS[LOCALE][key] || STRINGS.en[key] || key;
+
+function syncLocale() {
+  const next = detectLocale();
+  if (next === LOCALE) return;
+  LOCALE = next;
+  const nodes = app.graph?._nodes || app.graph?.nodes || [];
+  for (const node of nodes) {
+    try {
+      node.__promptAiRefreshLocale?.();
+    } catch {
+      // A node may be mid-teardown; the next language change will retry.
+    }
+  }
+}
+
+window.setInterval(syncLocale, 500);
 
 function injectStyle() {
   if (document.getElementById("promptai-style")) return;
@@ -1924,17 +1947,34 @@ function setupNode(node) {
       },
       dispatchEvent() {},
     };
-    node.addWidget(
+    const libraryWidget = node.addWidget(
       "button",
       t("libraryButton"),
       null,
       () => void openLibraryModal(node, proxy),
     );
-    node.addWidget("button", t("saveButton"), null, () => void openSaveModal(node));
-    node.addWidget("button", t("clear"), null, () => {
+    const saveWidget = node.addWidget(
+      "button",
+      t("saveButton"),
+      null,
+      () => void openSaveModal(node),
+    );
+    const clearWidget = node.addWidget("button", t("clear"), null, () => {
       proxy.value = "";
       node.setDirtyCanvas?.(true, true);
     });
+    node.__promptAiRefreshLocale = () => {
+      for (const [widget, key] of [
+        [libraryWidget, "libraryButton"],
+        [saveWidget, "saveButton"],
+        [clearWidget, "clear"],
+      ]) {
+        if (!widget) continue;
+        widget.name = t(key);
+        widget.label = t(key);
+      }
+      node.setDirtyCanvas?.(true, true);
+    };
     return;
   }
 
@@ -1961,6 +2001,19 @@ function setupNode(node) {
   clearButton.title = t("clear");
   clearButton.setAttribute("aria-label", t("clear"));
   toolbar.append(selectButton, saveButton, clearButton);
+
+  const refreshLocale = () => {
+    for (const [button, key] of [
+      [selectButton, "libraryButton"],
+      [saveButton, "saveButton"],
+    ]) {
+      const label = button.lastElementChild;
+      if (label) label.textContent = t(key);
+    }
+    clearButton.title = t("clear");
+    clearButton.setAttribute("aria-label", t("clear"));
+  };
+  node.__promptAiRefreshLocale = refreshLocale;
 
   const textareaElement = textarea(initialValue, 7);
   textareaElement.className = "promptai-textarea";
