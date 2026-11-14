@@ -47,7 +47,13 @@ const STRINGS = {
     promptEn: "English prompt",
     negative: "反向提示词",
     tags: "标签（逗号分隔）",
+    tagsLabel: "标签",
+    promptLabel: "提示词",
+    promptPlaceholder: "输入提示词…",
     nsfw: "NSFW 等级",
+    nsfwSfw: "安全",
+    nsfwSuggestive: "暧昧",
+    nsfwNsfw: "NSFW",
     target: "保存到",
     localTarget: "本地库",
     cloudTarget: "云端",
@@ -88,6 +94,22 @@ const STRINGS = {
     targetLocal: "本地",
     targetCloud: "云端",
     cloudNeedKey: "未绑定 Key，只能看公开非 NSFW 内容。",
+    anonymousHint:
+      "未绑定 API Key。仍可保存到云端：会进入公共提示词（作者显示 Prompt-AI.ART），审核通过后公开。",
+    bindKey: "绑定 API Key",
+    savedPending: "已提交到公共提示词，审核通过后公开",
+    tagPickerPlaceholder: "输入新标签，回车添加",
+    tagPickerFilter: "筛选标签…",
+    tagPickerAll: "全选",
+    tagPickerInvert: "反选",
+    tagPickerClear: "清空",
+    tagPickerEmpty: "没有匹配标签",
+    tagPickerLimit: "最多选择 10 个标签",
+    imageFolders: "子目录",
+    imageParent: "上一级",
+    imageRoot: "根目录",
+    imageNoFolders: "没有子目录",
+    imageEmpty: "没有找到图片",
     detailTitle: "提示词详情",
     author: "作者",
     copy: "复制",
@@ -146,7 +168,13 @@ const STRINGS = {
     promptEn: "English prompt",
     negative: "Negative prompt",
     tags: "Tags (comma separated)",
+    tagsLabel: "Tags",
+    promptLabel: "Prompt",
+    promptPlaceholder: "Enter a prompt…",
     nsfw: "NSFW level",
+    nsfwSfw: "SFW",
+    nsfwSuggestive: "Suggestive",
+    nsfwNsfw: "NSFW",
     target: "Save to",
     localTarget: "Local library",
     cloudTarget: "Cloud",
@@ -188,6 +216,22 @@ const STRINGS = {
     targetLocal: "Local",
     targetCloud: "Cloud",
     cloudNeedKey: "Without a key you can only see public, non-NSFW prompts.",
+    anonymousHint:
+      "No API key bound. You can still save to the cloud: it goes to the public pending area under Prompt-AI.ART and becomes public after review.",
+    bindKey: "Bind API key",
+    savedPending: "Submitted to the public pending area; it will be public after review",
+    tagPickerPlaceholder: "Type a tag and press Enter",
+    tagPickerFilter: "Filter tags…",
+    tagPickerAll: "All",
+    tagPickerInvert: "Invert",
+    tagPickerClear: "Clear",
+    tagPickerEmpty: "No matching tags",
+    tagPickerLimit: "Up to 10 tags",
+    imageFolders: "Folders",
+    imageParent: "Up one level",
+    imageRoot: "Root",
+    imageNoFolders: "No subfolders",
+    imageEmpty: "No images found",
     detailTitle: "Prompt details",
     author: "Author",
     copy: "Copy",
@@ -1231,52 +1275,284 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   body.append(layout);
 }
 
+function createSegmented(options, value, onChange = null) {
+  const root = div("promptai-segmented");
+  let current = value;
+  const buttons = [];
+
+  for (const option of options) {
+    const button = makeButton(option.label, "promptai-segment");
+    button.dataset.value = String(option.value);
+    button.addEventListener("click", () => {
+      current = option.value;
+      render();
+      onChange?.(current);
+    });
+    buttons.push(button);
+    root.append(button);
+  }
+
+  function render() {
+    for (const button of buttons) {
+      button.classList.toggle(
+        "active",
+        String(button.dataset.value) === String(current),
+      );
+    }
+  }
+
+  render();
+  return {
+    element: root,
+    getValue: () => current,
+    setValue: (next) => {
+      current = next;
+      render();
+    },
+  };
+}
+
+function createTagPicker(initialTags = [], max = 10) {
+  const root = div("promptai-tag-picker");
+  const selectedBar = div("promptai-tag-picker-selected");
+  const filterInput = input("");
+  filterInput.placeholder = t("tagPickerFilter");
+  filterInput.className = "promptai-tag-filter";
+  const newInput = input("");
+  newInput.placeholder = t("tagPickerPlaceholder");
+  newInput.className = "promptai-tag-new";
+  const tools = div("promptai-tag-tools");
+  const optionsBox = div("promptai-tag-options");
+  const count = document.createElement("span");
+  count.className = "promptai-tag-count";
+
+  const entries = new Map();
+  const selected = new Set();
+  let loadError = "";
+
+  function normalize(value) {
+    return String(value || "")
+      .normalize("NFKC")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+  }
+
+  function addOption(value, label) {
+    const key = normalize(value);
+    if (!key) return null;
+    const existing = entries.get(key);
+    if (existing) {
+      if (label) existing.label = label;
+      return existing;
+    }
+    const entry = { value, label: label || value };
+    entries.set(key, entry);
+    return entry;
+  }
+
+  function findOption(text) {
+    const key = normalize(text);
+    if (!key) return null;
+    if (entries.has(key)) return entries.get(key);
+    for (const entry of entries.values()) {
+      if (normalize(entry.label) === key) return entry;
+    }
+    return null;
+  }
+
+  function select(value) {
+    const entry = addOption(value, value);
+    if (!entry) return;
+    if (selected.has(entry.value)) return;
+    if (selected.size >= max) {
+      toast(t("tagPickerLimit"), true);
+      return;
+    }
+    selected.add(entry.value);
+    render();
+  }
+
+  function toggle(value) {
+    const entry = findOption(value);
+    if (!entry) return;
+    if (selected.has(entry.value)) {
+      selected.delete(entry.value);
+    } else {
+      if (selected.size >= max) {
+        toast(t("tagPickerLimit"), true);
+        return;
+      }
+      selected.add(entry.value);
+    }
+    render();
+  }
+
+  for (const raw of initialTags || []) {
+    addOption(String(raw), String(raw));
+  }
+  for (const entry of entries.values()) {
+    if (selected.size >= max) break;
+    selected.add(entry.value);
+  }
+
+  function visibleEntries() {
+    const query = normalize(filterInput.value);
+    return [...entries.values()].filter((entry) => {
+      if (!query) return true;
+      return (
+        normalize(entry.value).includes(query) ||
+        normalize(entry.label).includes(query)
+      );
+    });
+  }
+
+  function render() {
+    selectedBar.innerHTML = "";
+    if (selected.size === 0) {
+      const empty = document.createElement("span");
+      empty.className = "promptai-muted";
+      empty.textContent = t("noTags");
+      selectedBar.append(empty);
+    } else {
+      for (const value of selected) {
+        const entry = findOption(value);
+        const chip = makeButton(
+          `${entry?.label || value} ×`,
+          "promptai-selected-tag",
+        );
+        chip.title = t("delete");
+        chip.addEventListener("click", () => toggle(value));
+        selectedBar.append(chip);
+      }
+    }
+
+    const visible = visibleEntries();
+    optionsBox.innerHTML = "";
+    if (visible.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "promptai-tag-empty";
+      empty.textContent = loadError || t("tagPickerEmpty");
+      optionsBox.append(empty);
+    } else {
+      for (const entry of visible) {
+        const chip = makeButton(entry.label, "promptai-tag-option");
+        chip.classList.toggle("active", selected.has(entry.value));
+        chip.addEventListener("click", () => toggle(entry.value));
+        optionsBox.append(chip);
+      }
+    }
+    count.textContent = `${selected.size}/${max}`;
+  }
+
+  tools.append(
+    makeButton(t("tagPickerAll"), "promptai-tag-tool"),
+    makeButton(t("tagPickerInvert"), "promptai-tag-tool"),
+    makeButton(t("tagPickerClear"), "promptai-tag-tool"),
+    count,
+  );
+  tools.children[0].addEventListener("click", () => {
+    for (const entry of visibleEntries()) {
+      if (selected.size >= max) break;
+      selected.add(entry.value);
+    }
+    render();
+  });
+  tools.children[1].addEventListener("click", () => {
+    for (const entry of visibleEntries()) {
+      if (selected.has(entry.value)) {
+        selected.delete(entry.value);
+      } else if (selected.size < max) {
+        selected.add(entry.value);
+      }
+    }
+    render();
+  });
+  tools.children[2].addEventListener("click", () => {
+    selected.clear();
+    render();
+  });
+
+  filterInput.addEventListener("input", render);
+  newInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const value = newInput.value.trim();
+    if (!value) return;
+    newInput.value = "";
+    select(value);
+  });
+
+  const filterRow = div("promptai-tag-filter-row");
+  filterRow.append(filterInput, newInput);
+  root.append(selectedBar, tools, filterRow, optionsBox);
+  render();
+
+  async function load() {
+    loadError = "";
+    try {
+      const data = await api("/tags");
+      for (const tag of data.data || []) {
+        const value = tagText(tag);
+        const label = tagDisplay(tag);
+        const existing = findOption(value) || findOption(label);
+        if (existing) {
+          existing.label = label;
+        } else {
+          addOption(value, label);
+        }
+      }
+    } catch (error) {
+      loadError = error.message || t("tagPickerEmpty");
+    }
+    render();
+  }
+
+  return {
+    element: root,
+    load,
+    getTags: () => [...selected],
+    focus: () => newInput.focus(),
+  };
+}
+
 async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const settings = await api("/settings").catch(() => ({
     hasApiKey: false,
-    apiKeyMasked: null,
+    webBase: "http://localhost:5174",
   }));
   const { body, close } = createOverlay(
     t(localPrompt ? "localEdit" : "saveTitle"),
   );
   body.classList.add("promptai-save-body");
   const currentText = node.__promptAiTextarea?.value || "";
-  const looksChinese = /[\u4e00-\u9fff]/.test(currentText);
+  const promptText =
+    (LOCALE === "zh" ? localPrompt?.promptZh : localPrompt?.promptEn) ||
+    localPrompt?.promptZh ||
+    localPrompt?.promptEn ||
+    currentText;
 
   const title = input(localPrompt?.title || "");
-  const promptZh = textarea(
-    localPrompt?.promptZh || (looksChinese ? currentText : ""),
-    3,
+  const prompt = textarea(promptText, 5);
+  prompt.placeholder = t("promptPlaceholder");
+  const tagPicker = createTagPicker(
+    (localPrompt?.tags || []).map((tag) => tagText(tag)),
   );
-  const promptEn = textarea(
-    localPrompt?.promptEn || (looksChinese ? "" : currentText),
-    3,
+  const nsfw = createSegmented(
+    [
+      { value: 0, label: t("nsfwSfw") },
+      { value: 1, label: t("nsfwSuggestive") },
+      { value: 2, label: t("nsfwNsfw") },
+    ],
+    Number(localPrompt?.nsfwLevel || 0),
   );
-  const negative = input(localPrompt?.negativePrompt || "");
-  const tags = input((localPrompt?.tags || []).join(", "));
-  const nsfw = document.createElement("select");
-  for (const [value, label] of [
-    [0, "0 · SFW"],
-    [1, "1 · Suggestive"],
-    [2, "2 · NSFW"],
-  ]) {
-    const option = document.createElement("option");
-    option.value = String(value);
-    option.textContent = label;
-    nsfw.append(option);
-  }
-  nsfw.value = String(localPrompt?.nsfwLevel || 0);
-
-  const target = document.createElement("select");
-  const localOption = document.createElement("option");
-  localOption.value = "local";
-  localOption.textContent = t("localTarget");
-  const cloudOption = document.createElement("option");
-  cloudOption.value = "cloud";
-  cloudOption.textContent = t("cloudTarget");
-  cloudOption.disabled = !settings.hasApiKey;
-  target.append(localOption, cloudOption);
-  target.value = "local";
+  const target = createSegmented(
+    [
+      { value: "local", label: t("localTarget") },
+      { value: "cloud", label: t("cloudTarget") },
+    ],
+    "local",
+  );
 
   let imagePath = localPrompt?.previewPath || null;
   const preview = div("promptai-preview");
@@ -1297,6 +1573,30 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
     });
   });
 
+  const note = div("promptai-save-note");
+  const noteText = document.createElement("span");
+  noteText.textContent = t("anonymousHint");
+  const bindButton = makeButton(t("bindKey"), "promptai-link");
+  bindButton.addEventListener("click", () => {
+    const base = String(settings.webBase || "http://localhost:5174").replace(
+      /\/+$/,
+      "",
+    );
+    const url = externalUrl(`${base}/me/api-keys`);
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      toast(base, true);
+    }
+  });
+  note.append(noteText, bindButton);
+  note.style.display = settings.hasApiKey ? "none" : "flex";
+
+  target.element.addEventListener("click", () => {
+    // Keep the anonymous explanation visible whenever cloud is selected.
+    if (!settings.hasApiKey) note.style.display = "flex";
+  });
+
   const status = document.createElement("p");
   status.className = "promptai-status";
   const saveButton = makeButton(t("save"), "promptai-primary");
@@ -1304,17 +1604,21 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const fallback = makeButton(t("saveLocal"), "promptai-secondary");
   fallback.style.display = "none";
 
+  function collect() {
+    const text = prompt.value.trim();
+    return {
+      title: title.value.trim(),
+      promptZh: LOCALE === "zh" ? text : "",
+      promptEn: LOCALE === "zh" ? "" : text,
+      negativePrompt: localPrompt?.negativePrompt || "",
+      tags: tagPicker.getTags(),
+      nsfwLevel: Number(nsfw.getValue()),
+    };
+  }
+
   async function saveLocally() {
     const payload = {
-      title: title.value.trim(),
-      promptZh: promptZh.value.trim(),
-      promptEn: promptEn.value.trim(),
-      negativePrompt: negative.value.trim(),
-      tags: tags.value
-        .split(/[,，]/)
-        .map((value) => value.trim())
-        .filter(Boolean),
-      nsfwLevel: Number(nsfw.value),
+      ...collect(),
       previewPath: imagePath,
     };
     if (localPrompt) {
@@ -1335,37 +1639,30 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
     setStatus(status, t("loading"));
     fallback.style.display = "none";
     const payload = {
-      title: title.value.trim(),
-      promptZh: promptZh.value.trim(),
-      promptEn: promptEn.value.trim(),
-      negativePrompt: negative.value.trim(),
-      tags: tags.value
-        .split(/[,，]/)
-        .map((value) => value.trim())
-        .filter(Boolean),
-      nsfwLevel: Number(nsfw.value),
+      ...collect(),
       imagePath,
     };
 
     try {
-      if (target.value === "local") {
+      if (target.getValue() === "local") {
         await saveLocally();
+        toast(t("saved"));
       } else {
-        await api("/cloud/save", {
+        const result = await api("/cloud/save", {
           method: "POST",
           body: JSON.stringify(payload),
         });
+        toast(result?.anonymous ? t("savedPending") : t("saved"));
       }
-      toast(t("saved"));
       close();
       onSaved?.();
     } catch (error) {
       setStatus(
         status,
-        `${error.message || t("cloudFailed")} ${target.value === "cloud" ? t("cloudFailed") : ""}`,
+        `${error.message || t("cloudFailed")} ${target.getValue() === "cloud" ? t("cloudFailed") : ""}`,
         true,
       );
-      if (target.value === "cloud") fallback.style.display = "inline-flex";
+      if (target.getValue() === "cloud") fallback.style.display = "inline-flex";
     } finally {
       saveButton.disabled = false;
     }
@@ -1382,25 +1679,21 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
     }
   });
 
-  const grid = div("promptai-form-grid");
+  const grid = div("promptai-form-grid promptai-save-grid");
+  const previewField = field(t("preview"), preview);
+  previewField.append(pickImage);
   grid.append(
     field(t("title"), title),
-    field(t("promptZh"), promptZh),
-    field(t("promptEn"), promptEn),
-    field(t("negative"), negative),
-    field(t("tags"), tags),
-    field(t("nsfw"), nsfw),
-    field(t("target"), target),
-    field(t("preview"), preview),
+    field(t("promptLabel"), prompt),
+    field(t("tagsLabel"), tagPicker.element),
+    field(t("nsfw"), nsfw.element),
+    field(t("target"), target.element),
+    previewField,
   );
-  body.append(grid, pickImage, status, saveButton, fallback);
+  body.append(grid, note, status, saveButton, fallback);
 
-  if (!settings.hasApiKey) {
-    const notice = document.createElement("p");
-    notice.className = "promptai-muted";
-    notice.textContent = t("needKey");
-    body.append(notice);
-  }
+  prompt.focus();
+  void tagPicker.load();
 }
 
 function openImagePicker(callback) {
@@ -1409,6 +1702,8 @@ function openImagePicker(callback) {
     "promptai-overlay-top",
   );
   const tabs = div("promptai-tabs");
+  const nav = div("promptai-image-nav");
+  const folders = div("promptai-folder-list");
   const uploadLabel = document.createElement("label");
   uploadLabel.className = "promptai-primary promptai-upload";
   uploadLabel.textContent = t("upload");
@@ -1420,31 +1715,109 @@ function openImagePicker(callback) {
   const status = document.createElement("p");
   status.className = "promptai-status";
   const grid = div("promptai-image-grid");
-  body.append(tabs, uploadLabel, status, grid);
+  body.append(tabs, nav, folders, uploadLabel, status, grid);
 
   let root = "input";
+  let subdir = "";
+  let loadSeq = 0;
+
   for (const name of ["input", "output", "temp"]) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "promptai-tab";
     button.textContent = name;
+    button.dataset.root = name;
     if (name === root) button.classList.add("active");
     button.addEventListener("click", () => {
       root = name;
-      for (const child of tabs.children)
-        child.classList.toggle("active", child.textContent === name);
+      subdir = "";
+      for (const child of tabs.children) {
+        child.classList.toggle("active", child.dataset.root === root);
+      }
       void load();
     });
     tabs.append(button);
   }
 
+  function folderButton(label, onClick, className = "promptai-folder") {
+    const button = makeButton(label, className);
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  function renderNav() {
+    nav.innerHTML = "";
+    nav.append(
+      folderButton(t("imageRoot"), () => {
+        subdir = "";
+        void load();
+      }),
+    );
+    if (!subdir) return;
+
+    const parts = subdir.split("/").filter(Boolean);
+    let current = "";
+    for (const part of parts) {
+      current = current ? `${current}/${part}` : part;
+      const separator = document.createElement("span");
+      separator.className = "promptai-image-separator";
+      separator.textContent = "/";
+      nav.append(separator);
+      const target = current;
+      nav.append(
+        folderButton(part, () => {
+          subdir = target;
+          void load();
+        }),
+      );
+    }
+    nav.append(
+      folderButton(t("imageParent"), () => {
+        subdir = parts.slice(0, -1).join("/");
+        void load();
+      }, "promptai-folder promptai-folder-up"),
+    );
+  }
+
+  function renderFolders(items) {
+    folders.innerHTML = "";
+    if (!items.length) {
+      const empty = document.createElement("span");
+      empty.className = "promptai-folder-empty";
+      empty.textContent = t("imageNoFolders");
+      folders.append(empty);
+      return;
+    }
+    for (const item of items) {
+      folders.append(
+        folderButton(`▸ ${item.name}`, () => {
+          subdir = item.relative;
+          void load();
+        }),
+      );
+    }
+  }
+
   async function load() {
+    const seq = ++loadSeq;
     setStatus(status, t("loading"));
+    folders.innerHTML = "";
     grid.innerHTML = "";
+    renderNav();
+    const query = new URLSearchParams({ root, subdir });
     try {
-      const data = await api(`/images?root=${encodeURIComponent(root)}`);
-      setStatus(status, data.data?.length ? "" : t("empty"));
-      for (const image of data.data || []) {
+      const [images, directories] = await Promise.all([
+        api(`/images?${query.toString()}`),
+        api(`/images/directories?${query.toString()}`).catch(() => ({ data: [] })),
+      ]);
+      if (seq !== loadSeq) return;
+      renderFolders(directories.data || []);
+      const items = images.data || [];
+      setStatus(
+        status,
+        items.length ? "" : directories.data?.length ? "" : t("imageEmpty"),
+      );
+      for (const image of items) {
         const button = document.createElement("button");
         button.type = "button";
         button.title = image.path;
@@ -1459,7 +1832,7 @@ function openImagePicker(callback) {
         grid.append(button);
       }
     } catch (error) {
-      setStatus(status, error.message, true);
+      if (seq === loadSeq) setStatus(status, error.message, true);
     }
   }
 

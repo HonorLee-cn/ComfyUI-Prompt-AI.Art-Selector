@@ -83,6 +83,35 @@ def list_images(root_name: str, subdir: str = "", limit: int = 120) -> list[dict
     return results
 
 
+def list_directories(root_name: str, subdir: str = "") -> list[dict[str, Any]]:
+    """List immediate subdirectories so the picker can browse nested folders."""
+    allowed = roots()
+    if root_name not in allowed:
+        raise UnsafePathError("Unknown image root")
+
+    root = allowed[root_name]
+    if not root.exists():
+        return []
+
+    base = resolve_under(root, subdir)
+    if not base.is_dir():
+        raise UnsafePathError("Subdirectory does not exist")
+
+    results: list[dict[str, Any]] = []
+    for entry in sorted(base.iterdir(), key=lambda item: item.name.casefold()):
+        if entry.name.startswith(".") or entry.is_symlink() or not entry.is_dir():
+            continue
+        relative = (Path(subdir) / entry.name).as_posix().strip("/")
+        results.append(
+            {
+                "name": entry.name,
+                "relative": relative,
+                "path": f"{root_name}:{relative}",
+            }
+        )
+    return results
+
+
 def read_image(spec: str, thumb: bool = False) -> tuple[bytes, str]:
     root_name, relative = parse_image_spec(spec)
     allowed = roots()

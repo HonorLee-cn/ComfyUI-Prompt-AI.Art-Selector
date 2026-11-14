@@ -16,7 +16,7 @@ from aiohttp import web
 from server import PromptServer  # type: ignore  # provided by ComfyUI
 
 from . import local_library
-from .images import list_images, read_image, save_upload
+from .images import list_directories, list_images, read_image, save_upload
 from .security import UnsafePathError
 from .storage import clear_api_key, get_api_key, load_settings, public_settings, save_api_key, save_settings
 
@@ -319,8 +319,9 @@ async def cloud_list(request: web.Request) -> web.Response:
 
 @routes.post("/prompt_ai_art/api/cloud/save")
 async def cloud_save(request: web.Request) -> web.Response:
-    if not get_api_key():
-        return _error("未绑定 API Key，可改存本地", 401)
+    # Unbound users may still submit to the public pending area. The API creates
+    # those prompts anonymously, so they appear under the system account.
+    has_key = bool(get_api_key())
 
     try:
         body = await request.json()
@@ -341,7 +342,9 @@ async def cloud_save(request: web.Request) -> web.Response:
                 filename="comfyui.png",
                 content_type=content_type,
             )
-            uploaded = await _cloud_json("POST", "/media", form=form)
+            uploaded = await _cloud_json(
+                "POST", "/media", form=form, require_key=has_key
+            )
             media_id = (uploaded.get("media") or {}).get("id")
             if media_id:
                 media_ids.append(media_id)
@@ -359,11 +362,24 @@ async def cloud_save(request: web.Request) -> web.Response:
             "sourceSite": "comfyui",
             "clientRef": str(uuid.uuid4()),
         }
-        created = await _cloud_json("POST", "/prompts", json_body=prompt_payload)
+        created = await _cloud_json(
+            "POST", "/prompts", json_body=prompt_payload, require_key=has_key
+        )
     except PermissionError as error:
         return _error(str(error), 401)
     except Exception as error:
         return _error(str(error), 502)
+
+    if not has_key:
+        return web.json_response(
+            {
+                "ok": True,
+                "anonymous": True,
+                "pending": True,
+                "prompt": created,
+            },
+            status=201,
+        )
 
     prompt = created.get("prompt") or {}
     return web.json_response(
@@ -379,6 +395,20 @@ async def image_list(request: web.Request) -> web.Response:
             request.query.get("root", "input"),
             request.query.get("subdir", ""),
             int(request.query.get("limit", "120") or 120),
+        )
+    except UnsafePathError as error:
+        return _error(str(error), 400)
+    except Exception as error:
+        return _error(str(error), 500)
+    return web.json_response({"data": data})
+
+
+@routes.get("/prompt_ai_art/api/images/directories")
+async def image_directories(request: web.Request) -> web.Response:
+    try:
+        data = list_directories(
+            request.query.get("root", "input"),
+            request.query.get("subdir", ""),
         )
     except UnsafePathError as error:
         return _error(str(error), 400)
