@@ -279,6 +279,28 @@ function makeButton(label, className = "promptai-secondary") {
   return element;
 }
 
+function iconButton(label, icon, className = "promptai-secondary") {
+  const element = makeButton("", className);
+  const iconElement = document.createElement("span");
+  iconElement.className = "promptai-btn-icon";
+  iconElement.textContent = icon;
+  const textElement = document.createElement("span");
+  textElement.textContent = label;
+  element.append(iconElement, textElement);
+  return element;
+}
+
+function externalUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
 function createOverlay(title, extraClass = "") {
   const overlay = document.createElement("div");
   overlay.className = `promptai-overlay ${extraClass}`.trim();
@@ -660,6 +682,12 @@ async function openLibraryModal(node, textareaElement) {
     viewMode = "grid";
   }
   let timer = 0;
+  const PAGE_SIZE = 30;
+  let cursor = null;
+  let offset = 0;
+  let hasMore = true;
+  let loading = false;
+  let requestSeq = 0;
 
   function setView(next) {
     viewMode = next;
@@ -750,17 +778,30 @@ async function openLibraryModal(node, textareaElement) {
     card.setAttribute("role", "button");
     const preview = promptPreview(prompt);
     const media = div("promptai-card-media");
+    const showMediaFallback = () => {
+      if (media.querySelector(".promptai-card-placeholder")) return;
+      media.classList.add("no-image");
+      const placeholder = div("promptai-card-placeholder");
+      const mark = div("promptai-card-placeholder-mark");
+      mark.textContent = "◇";
+      const label = document.createElement("span");
+      label.textContent = t("noPreview");
+      placeholder.append(mark, label);
+      media.prepend(placeholder);
+    };
     if (preview) {
       const img = document.createElement("img");
       img.src = preview;
       img.loading = "lazy";
       img.decoding = "async";
       img.alt = promptTitle(prompt);
+      img.addEventListener("error", () => {
+        img.remove();
+        showMediaFallback();
+      });
       media.append(img);
     } else {
-      const placeholder = div("promptai-card-placeholder");
-      placeholder.textContent = promptSummary(prompt, 160) || t("noPrompt");
-      media.append(placeholder);
+      showMediaFallback();
     }
 
     const badges = div("promptai-card-badges");
@@ -857,47 +898,84 @@ async function openLibraryModal(node, textareaElement) {
     return card;
   }
 
-  async function load() {
-    setStatus(status, t("loading"));
+  function resetPaging() {
+    requestSeq += 1;
+    cursor = null;
+    offset = 0;
+    hasMore = true;
+    loading = false;
     list.innerHTML = "";
     count.textContent = "";
+  }
+
+  function showEmpty() {
+    const empty = div("promptai-empty");
+    const icon = div("promptai-empty-icon");
+    icon.textContent = "◇";
+    const message = document.createElement("strong");
+    message.textContent = t("empty");
+    const hint = document.createElement("span");
+    hint.textContent = t("emptyHint");
+    empty.append(icon, message, hint);
+    list.append(empty);
+  }
+
+  async function load(reset = true) {
+    if (reset) resetPaging();
+    if (loading || !hasMore) return;
+    loading = true;
+    const seq = requestSeq;
+    const query = new URLSearchParams();
+    query.set("limit", String(PAGE_SIZE));
+    if (search.value.trim()) query.set("q", search.value.trim());
+    if (selectedTags.size) {
+      query.set(
+        "tags",
+        [...selectedTags.values()]
+          .map((tag) => tagForScope(tag, scope))
+          .filter(Boolean)
+          .join(","),
+      );
+    }
+    if (scope === "local" && nsfwCheck.checked) query.set("nsfw", "true");
+    if (scope !== "local")
+      query.set("scope", scope === "shared" ? "public" : "mine");
+    if (scope === "local") {
+      if (offset) query.set("offset", String(offset));
+    } else if (cursor) {
+      query.set("cursor", cursor);
+    }
+
+    setStatus(status, t("loading"));
     try {
-      const query = new URLSearchParams();
-      if (search.value.trim()) query.set("q", search.value.trim());
-      if (selectedTags.size) {
-        query.set(
-          "tags",
-          [...selectedTags.values()]
-            .map((tag) => tagForScope(tag, scope))
-            .filter(Boolean)
-            .join(","),
-        );
-      }
-      if (scope === "local" && nsfwCheck.checked) query.set("nsfw", "true");
-      if (scope !== "local")
-        query.set("scope", scope === "shared" ? "public" : "mine");
       const data = await api(
         scope === "local"
           ? `/local/prompts?${query.toString()}`
           : `/cloud/prompts?${query.toString()}`,
       );
-      setStatus(status, "");
+      if (seq !== requestSeq) return;
       const prompts = data.data || [];
-      count.textContent = prompts.length ? `${prompts.length} ${t("items")}` : "";
-      if (!prompts.length) {
-        const empty = div("promptai-empty");
-        const icon = div("promptai-empty-icon");
-        icon.textContent = "◇";
-        const message = document.createElement("strong");
-        message.textContent = t("empty");
-        const hint = document.createElement("span");
-        hint.textContent = t("emptyHint");
-        empty.append(icon, message, hint);
-        list.append(empty);
+      offset += prompts.length;
+      if (scope === "local") {
+        hasMore = prompts.length >= PAGE_SIZE;
+      } else {
+        cursor = data.nextCursor || null;
+        hasMore = Boolean(cursor);
+      }
+      setStatus(status, "");
+      count.textContent = offset ? `${offset} ${t("items")}` : "";
+      if (!prompts.length && offset === 0) {
+        showEmpty();
         return;
       }
       for (const prompt of prompts) list.append(createCard(prompt));
+      if (hasMore && list.scrollHeight <= list.clientHeight + 40) {
+        setTimeout(() => {
+          if (seq === requestSeq) void load(false);
+        }, 0);
+      }
     } catch (error) {
+      if (seq !== requestSeq) return;
       const message = error.message || t("error");
       setStatus(status, message, true);
       if (
@@ -909,8 +987,17 @@ async function openLibraryModal(node, textareaElement) {
         goSettings.addEventListener("click", () => setScope("settings"));
         status.append(goSettings);
       }
+    } finally {
+      if (seq === requestSeq) loading = false;
     }
   }
+
+  list.addEventListener("scroll", () => {
+    if (loading || !hasMore) return;
+    if (list.scrollTop + list.clientHeight >= list.scrollHeight - 180) {
+      void load(false);
+    }
+  });
 
   for (const [key, label] of scopes) {
     const button = document.createElement("button");
@@ -1005,7 +1092,21 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     prompt.author?.nickname || prompt.author?.username || "";
   if (author) {
     const authorLine = document.createElement("span");
-    authorLine.textContent = `${t("author")} ${author}`;
+    authorLine.className = "promptai-detail-author";
+    authorLine.append(document.createTextNode(`${t("author")} `));
+    const website = externalUrl(prompt.author?.website);
+    if (website) {
+      const link = document.createElement("a");
+      link.href = website;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = author;
+      authorLine.append(link);
+    } else {
+      const name = document.createElement("span");
+      name.textContent = author;
+      authorLine.append(name);
+    }
     meta.append(authorLine);
   }
   if (prompt.status) {
@@ -1020,6 +1121,19 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     nsfw.textContent = `NSFW ${prompt.nsfwLevel}`;
     meta.append(nsfw);
   }
+  const sourceUrl = externalUrl(prompt.sourceUrl);
+  if (sourceUrl) {
+    const source = div("promptai-detail-source-inline");
+    const label = document.createElement("span");
+    label.textContent = `${t("source")} `;
+    const link = document.createElement("a");
+    link.href = sourceUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = hostOf(sourceUrl) || t("openSource");
+    source.append(label, link);
+    meta.append(source);
+  }
   if (meta.children.length) scroll.append(meta);
 
   if (prompt.tags?.length) {
@@ -1032,9 +1146,15 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     scroll.append(tags);
   }
 
+  let grownSection = false;
+
   function addSection(labelText, value) {
     if (!value) return;
-    const section = div("promptai-detail-section");
+    const grow = !grownSection;
+    grownSection = true;
+    const section = div(
+      `promptai-detail-section${grow ? " promptai-detail-section-grow" : ""}`,
+    );
     const head = div("promptai-detail-section-head");
     const label = document.createElement("span");
     label.textContent = labelText;
@@ -1058,19 +1178,6 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   addSection(t("promptEn"), prompt.promptEn || "");
   addSection(t("negative"), prompt.negativePrompt || "");
 
-  if (prompt.sourceUrl) {
-    const source = div("promptai-detail-source");
-    const label = document.createElement("span");
-    label.textContent = `${t("source")} `;
-    const link = document.createElement("a");
-    link.href = prompt.sourceUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = hostOf(prompt.sourceUrl) || t("openSource");
-    source.append(label, link);
-    scroll.append(source);
-  }
-
   const text = promptBody(prompt);
   const overwrite = makeButton(t("overwriteWrite"), "promptai-primary");
   const append = makeButton(t("appendWrite"), "promptai-secondary");
@@ -1086,7 +1193,10 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   };
   overwrite.addEventListener("click", () => write("overwrite"));
   append.addEventListener("click", () => write("append"));
-  actions.append(overwrite, append);
+  const writeActions = div("promptai-write-actions");
+  writeActions.append(overwrite, append);
+  actions.append(writeActions);
+  const extraActions = div("promptai-detail-extra");
 
   if (options.scope === "local") {
     const edit = makeButton(t("edit"), "promptai-chip-action");
@@ -1106,8 +1216,9 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
         toast(error.message, true);
       }
     });
-    actions.append(edit, remove);
+    extraActions.append(edit, remove);
   }
+  if (extraActions.children.length) actions.append(extraActions);
 
   info.append(scroll, actions);
   layout.append(mediaPane, info);
@@ -1373,6 +1484,9 @@ function setupNode(node) {
   node.__promptAiSetup = true;
   injectStyle();
 
+  if (!node.color) node.color = "#171717";
+  if (!node.bgcolor) node.bgcolor = "#0b0b0b";
+
   const nativeIndex = (node.widgets || []).findIndex(
     (widget) => widget.name === "text",
   );
@@ -1409,9 +1523,22 @@ function setupNode(node) {
   const container = div("promptai-widget");
   const toolbar = div("promptai-toolbar");
 
-  const selectButton = makeButton(t("libraryShort"), "promptai-btn promptai-btn-primary");
-  const saveButton = makeButton(t("save"), "promptai-btn promptai-btn-ghost");
-  const clearButton = makeButton(t("clear"), "promptai-btn promptai-btn-ghost");
+  const selectButton = iconButton(
+    t("libraryShort"),
+    "▦",
+    "promptai-btn promptai-btn-primary",
+  );
+  const saveButton = iconButton(
+    t("save"),
+    "↓",
+    "promptai-btn promptai-btn-ghost",
+  );
+  const clearButton = makeButton(
+    "×",
+    "promptai-btn promptai-btn-ghost promptai-clear",
+  );
+  clearButton.title = t("clear");
+  clearButton.setAttribute("aria-label", t("clear"));
   toolbar.append(selectButton, saveButton, clearButton);
 
   const textareaElement = textarea(initialValue, 7);
@@ -1423,8 +1550,9 @@ function setupNode(node) {
     setValue: (value) => {
       textareaElement.value = value ?? "";
     },
-    getMinHeight: () => 190,
-    getHeight: () => 210,
+    getMinHeight: () => 140,
+    getHeight: () =>
+      Math.max(150, (Array.isArray(node.size) ? node.size[1] : 320) - 64),
   });
   widget.serialize = true;
   widget.value = initialValue;
@@ -1464,8 +1592,8 @@ function setupNode(node) {
     return result;
   };
 
-  const size = node.computeSize?.() || [420, 300];
-  node.setSize?.([Math.max(size[0], 420), Math.max(size[1], 300)]);
+  const size = node.computeSize?.() || [420, 320];
+  node.setSize?.([Math.max(size[0], 420), Math.max(size[1], 320)]);
 }
 
 app.registerExtension({

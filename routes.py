@@ -47,7 +47,11 @@ async def _cloud_json(
     form: Optional[aiohttp.FormData] = None,
     require_key: bool = True,
 ) -> Any:
-    headers = _cloud_headers() if require_key else {"Accept": "application/json"}
+    headers = (
+        _cloud_headers()
+        if require_key or get_api_key()
+        else {"Accept": "application/json"}
+    )
     timeout = aiohttp.ClientTimeout(total=25)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         async with session.request(
@@ -280,6 +284,8 @@ async def cloud_list(request: web.Request) -> web.Response:
         params["q"] = request.query["q"]
     if request.query.get("tags"):
         params["tags"] = request.query["tags"]
+    if request.query.get("cursor"):
+        params["cursor"] = request.query["cursor"]
 
     if scope == "mine":
         if not get_api_key():
@@ -291,7 +297,12 @@ async def cloud_list(request: web.Request) -> web.Response:
         with_scope = False
 
     try:
-        payload = await _cloud_json("GET", path, params=params)
+        payload = await _cloud_json(
+            "GET",
+            path,
+            params=params,
+            require_key=scope == "mine",
+        )
     except PermissionError as error:
         return _error(str(error), 401)
     except Exception as error:
@@ -301,7 +312,9 @@ async def cloud_list(request: web.Request) -> web.Response:
         _map_cloud_prompt(api_base, prompt, with_scope)
         for prompt in (payload.get("data") or [])
     ]
-    return web.json_response({"data": data})
+    return web.json_response(
+        {"data": data, "nextCursor": payload.get("nextCursor")}
+    )
 
 
 @routes.post("/prompt_ai_art/api/cloud/save")

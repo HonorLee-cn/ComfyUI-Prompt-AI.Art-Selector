@@ -16,8 +16,11 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   box-sizing: border-box;
   padding: 6px;
+  overflow: hidden;
   color: var(--promptai-text);
   font-family:
     "Inter", "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
@@ -28,8 +31,33 @@
 .promptai-toolbar {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.promptai-btn-icon {
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.promptai-clear {
+  width: 29px;
+  height: 29px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 8px;
+  color: #8a8a8a;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.promptai-clear:hover {
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #fda4af;
+  background: rgba(251, 113, 133, 0.08);
 }
 
 .promptai-widget button,
@@ -175,9 +203,11 @@
 
 /* Node textarea ----------------------------------------------------------- */
 .promptai-textarea {
+  flex: 1 1 auto;
   width: 100%;
-  min-height: 112px;
-  resize: vertical;
+  height: auto;
+  min-height: 0;
+  resize: none;
   box-sizing: border-box;
   border: 1px solid var(--promptai-border);
   border-radius: 10px;
@@ -604,6 +634,7 @@
 .promptai-list {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 2px 2px 10px;
   align-content: start;
@@ -616,14 +647,18 @@
 }
 
 .promptai-list.masonry {
-  column-width: 210px;
+  display: block;
+  column-width: 220px;
   column-gap: 14px;
+  column-fill: balance;
+  overflow-x: hidden;
 }
 
 .promptai-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  break-inside: avoid;
   border: 1px solid var(--promptai-border);
   border-radius: 14px;
   background: #121212;
@@ -637,7 +672,7 @@
 }
 
 .promptai-list.masonry .promptai-card {
-  display: inline-flex;
+  display: flex;
   width: 100%;
   margin-bottom: 14px;
   break-inside: avoid;
@@ -682,16 +717,28 @@
 
 .promptai-card-placeholder {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 7px;
+  width: 100%;
   height: 100%;
   min-height: 130px;
   padding: 16px;
   box-sizing: border-box;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.12), transparent 55%),
+    #101010;
   color: #737373;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1.45;
   text-align: center;
+}
+
+.promptai-card-placeholder-mark {
+  color: #525252;
+  font-size: 26px;
+  line-height: 1;
 }
 
 .promptai-card-badges {
@@ -1127,10 +1174,12 @@
 }
 
 .promptai-detail-scroll {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px;
+  padding: 20px 20px 8px;
 }
 
 .promptai-detail-title {
@@ -1170,6 +1219,19 @@
   margin-bottom: 15px;
 }
 
+.promptai-detail-section-grow {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 140px;
+}
+
+.promptai-detail-section-grow .promptai-prompt-box {
+  flex: 1 1 auto;
+  min-height: 100px;
+  max-height: none;
+}
+
 .promptai-detail-section-head {
   display: flex;
   align-items: center;
@@ -1194,27 +1256,50 @@
   word-break: break-word;
 }
 
-.promptai-detail-source {
-  margin-top: 4px;
-  color: #737373;
-  font-size: 10px;
-}
-
-.promptai-detail-source a {
+.promptai-detail-author a,
+.promptai-detail-source-inline a {
   color: #7dd3fc;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+.promptai-detail-author a:hover,
+.promptai-detail-source-inline a:hover {
+  color: #bae6fd;
+}
+
+.promptai-detail-source-inline {
+  margin-left: auto;
+  color: #737373;
+  font-size: 10px;
+}
+
 .promptai-detail-actions {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   flex-shrink: 0;
   padding: 13px 18px;
   border-top: 1px solid var(--promptai-border);
   background: rgba(8, 8, 8, 0.72);
+}
+
+.promptai-write-actions {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.promptai-write-actions > button {
+  width: 100%;
+}
+
+.promptai-detail-extra {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
 /* Image picker ------------------------------------------------------------ */
