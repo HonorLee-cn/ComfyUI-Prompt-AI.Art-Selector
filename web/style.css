@@ -1,83 +1,203 @@
+:root {
+  --promptai-bg: #0a0a0a;
+  --promptai-panel: #121212;
+  --promptai-panel-soft: #171717;
+  --promptai-border: rgba(255, 255, 255, 0.1);
+  --promptai-border-strong: rgba(255, 255, 255, 0.16);
+  --promptai-text: #f5f5f5;
+  --promptai-muted: #8a8a8a;
+  --promptai-sky: #38bdf8;
+  --promptai-sky-soft: rgba(56, 189, 248, 0.14);
+  --promptai-danger: #fb7185;
+}
+
 .promptai-widget {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
-  padding: 3px;
-  color: var(--fg-color, #ddd);
-  font-family: var(--font-family, sans-serif);
-  font-size: var(--comfy-textarea-font-size, 12px);
+  padding: 6px;
+  color: var(--promptai-text);
+  font-family:
+    "Inter", "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
+    "PingFang SC", sans-serif;
+  font-size: 12px;
 }
 
 .promptai-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
 .promptai-widget button,
 .promptai-modal button,
 .promptai-widget select,
-.promptai-modal select {
+.promptai-modal select,
+.promptai-widget input,
+.promptai-modal input,
+.promptai-widget textarea,
+.promptai-modal textarea {
   font: inherit;
 }
 
+/* Buttons ----------------------------------------------------------------- */
+.promptai-btn,
 .promptai-primary,
 .promptai-secondary,
 .promptai-danger,
-.promptai-icon {
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  padding: 3px 7px;
-  line-height: 1.3;
+.promptai-icon,
+.promptai-chip-action,
+.promptai-link,
+.promptai-copy,
+.promptai-view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 9px;
+  padding: 6px 11px;
+  line-height: 1.25;
   cursor: pointer;
-  color: var(--fg-color, #ddd);
-  background: var(--comfy-input-bg, #222);
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.promptai-btn:hover,
+.promptai-primary:hover,
+.promptai-secondary:hover,
+.promptai-danger:hover,
+.promptai-chip-action:hover,
+.promptai-link:hover,
+.promptai-copy:hover,
+.promptai-view-button:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .promptai-primary {
-  background: var(--comfy-button-bg, #2563eb);
-  border-color: var(--comfy-button-bg, #2563eb);
-  color: var(--comfy-button-fg, #fff);
+  border-color: rgba(56, 189, 248, 0.55);
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.18);
 }
 
 .promptai-primary:hover {
-  filter: brightness(1.1);
+  border-color: rgba(125, 211, 252, 0.8);
+  background: linear-gradient(135deg, #38bdf8, #3b82f6);
+  color: #fff;
 }
-.promptai-secondary:hover {
-  border-color: var(--fg-color, #999);
+
+.promptai-btn-primary {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.16);
+  color: #bae6fd;
 }
+
+.promptai-btn-ghost {
+  background: rgba(255, 255, 255, 0.03);
+  color: #a3a3a3;
+}
+
 .promptai-danger {
-  color: var(--error-text, #f87171);
+  border-color: rgba(251, 113, 133, 0.28);
+  color: var(--promptai-danger);
+  background: rgba(251, 113, 133, 0.07);
 }
+
+.promptai-danger:hover {
+  border-color: rgba(251, 113, 133, 0.6);
+  background: rgba(251, 113, 133, 0.14);
+  color: #fecdd3;
+}
+
+.promptai-btn:active,
+.promptai-primary:active,
+.promptai-secondary:active,
+.promptai-danger:active {
+  transform: translateY(1px);
+}
+
+.promptai-btn:disabled,
+.promptai-primary:disabled,
+.promptai-secondary:disabled,
+.promptai-danger:disabled,
+.promptai-view-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .promptai-icon {
-  padding: 2px 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 20px;
+  line-height: 1;
+  color: #a3a3a3;
+  background: rgba(255, 255, 255, 0.03);
 }
 
-.promptai-mode {
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  padding: 2px;
-  background: var(--comfy-input-bg, #222);
-  color: var(--fg-color, #ddd);
+.promptai-link {
+  border: 0;
+  background: transparent;
+  color: #7dd3fc;
+  padding: 0 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
+.promptai-copy {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #a3a3a3;
+}
+
+.promptai-chip-action {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Node textarea ----------------------------------------------------------- */
 .promptai-textarea {
   width: 100%;
-  min-height: 110px;
+  min-height: 112px;
   resize: vertical;
   box-sizing: border-box;
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  background: var(--comfy-input-bg, #181818);
-  color: var(--input-text, #eee);
-  padding: 5px;
-  font: inherit;
-  line-height: 1.4;
+  border: 1px solid var(--promptai-border);
+  border-radius: 10px;
+  background: #0f0f0f;
+  color: #f5f5f5;
+  padding: 9px 10px;
+  font:
+    12px/1.55 "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
+.promptai-textarea:focus {
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+}
+
+/* Overlay and modal shell ------------------------------------------------- */
 .promptai-overlay {
   position: fixed;
   inset: 0;
@@ -85,8 +205,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--comfy-modal-bg, rgba(0, 0, 0, 0.65));
-  backdrop-filter: blur(2px);
+  padding: 22px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 100%, rgba(217, 70, 239, 0.08), transparent 34%),
+    rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  box-sizing: border-box;
 }
 
 .promptai-overlay-top {
@@ -97,271 +222,1185 @@
   display: flex;
   flex-direction: column;
   width: min(760px, 92vw);
-  max-height: 84vh;
-  border: 1px solid var(--border-color, #444);
-  border-radius: 8px;
-  background: var(--comfy-menu-bg, #202020);
-  color: var(--fg-color, #ddd);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  max-height: 88vh;
+  border: 1px solid var(--promptai-border-strong);
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, rgba(23, 23, 23, 0.98), rgba(8, 8, 8, 0.98));
+  color: var(--promptai-text);
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
+}
+
+.promptai-overlay-library .promptai-modal {
+  width: min(1180px, 94vw);
+  height: min(760px, 88vh);
+}
+
+.promptai-overlay-detail .promptai-modal {
+  width: min(1120px, 93vw);
+  height: min(720px, 86vh);
 }
 
 .promptai-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color, #444);
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--promptai-border);
+  background: rgba(255, 255, 255, 0.015);
 }
 
 .promptai-modal-header h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #e5e5e5;
 }
+
 .promptai-modal-body {
-  padding: 12px 14px;
+  padding: 16px;
   overflow: auto;
+  min-height: 0;
+}
+
+.promptai-library-body {
+  display: flex;
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Library shell ----------------------------------------------------------- */
+.promptai-library {
+  display: flex;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 80% -10%, rgba(56, 189, 248, 0.08), transparent 38%),
+    #0d0d0d;
+}
+
+.promptai-library-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 188px;
+  flex-shrink: 0;
+  padding: 18px 12px;
+  border-right: 1px solid var(--promptai-border);
+  background: rgba(0, 0, 0, 0.28);
+  box-sizing: border-box;
+}
+
+.promptai-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 8px 4px;
+}
+
+.promptai-brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.25);
+}
+
+.promptai-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.promptai-brand-copy strong {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #f5f5f5;
+  white-space: nowrap;
+}
+
+.promptai-brand-copy small {
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: #737373;
 }
 
 .promptai-tabs {
   display: flex;
+  align-items: center;
   gap: 4px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--border-color, #444);
+  border-bottom: 1px solid var(--promptai-border);
+}
+
+.promptai-tabs-vertical {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  border-bottom: 0;
 }
 
 .promptai-tab {
-  border: 0;
-  border-bottom: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: transparent;
-  color: var(--fg-color, #aaa);
-  padding: 6px 10px;
+  color: #a3a3a3;
+  font-size: 12.5px;
+  text-align: left;
   cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.promptai-tabs:not(.promptai-tabs-vertical) .promptai-tab {
+  width: auto;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 2px solid transparent;
+  padding: 6px 12px;
+}
+
+.promptai-tab:hover {
+  color: #f5f5f5;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .promptai-tab.active {
-  color: var(--fg-color, #fff);
-  border-bottom-color: var(--comfy-button-bg, #3b82f6);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-.promptai-row {
+.promptai-tabs:not(.promptai-tabs-vertical) .promptai-tab.active {
+  border-color: transparent;
+  border-bottom-color: var(--promptai-sky);
+  background: transparent;
+}
+
+.promptai-tab-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #525252;
+  transition:
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.promptai-tab.active .promptai-tab-dot {
+  background: var(--promptai-sky);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12);
+}
+
+.promptai-tab-settings {
+  margin-top: auto;
+  border-top: 1px solid var(--promptai-border);
+  border-radius: 0 0 10px 10px;
+  padding-top: 13px;
+}
+
+.promptai-library-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.promptai-library-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 20px 22px 12px;
+  box-sizing: border-box;
+}
+
+.promptai-library-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.promptai-library-title h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+}
+
+.promptai-muted {
+  margin: 5px 0 0;
+  color: #7f7f7f;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.promptai-count {
+  flex-shrink: 0;
+  color: #737373;
+  font-size: 11px;
+}
+
+.promptai-search-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .promptai-search {
   flex: 1;
   min-width: 160px;
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  background: var(--comfy-input-bg, #181818);
-  color: var(--input-text, #eee);
-  padding: 5px 7px;
-  font: inherit;
+  border: 1px solid var(--promptai-border);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #f5f5f5;
+  padding: 9px 12px;
+  font-size: 12px;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
 }
 
-.promptai-status {
-  color: var(--fg-color, #999);
-  font-size: 11px;
-  margin: 6px 0;
+.promptai-search:focus {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+}
+
+.promptai-view-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.promptai-view-button {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #737373;
+  font-size: 14px;
+}
+
+.promptai-view-button.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e5e5;
+}
+
+.promptai-tag-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-}
-
-.promptai-status.error {
-  color: var(--error-text, #f87171);
-}
-
-.promptai-list {
-  display: flex;
-  flex-direction: column;
   gap: 6px;
-  margin-top: 6px;
+  max-height: 82px;
+  overflow-y: auto;
+  padding: 1px 1px 4px;
 }
 
-.promptai-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 7px;
-  border: 1px solid var(--border-color, #444);
-  border-radius: 6px;
-  background: var(--comfy-input-bg, #181818);
-}
-
-.promptai-item img {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.promptai-item-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-.promptai-item-info strong {
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.promptai-item-info p {
-  margin: 0;
-  color: var(--fg-color, #999);
-  font-size: 11px;
-  line-height: 1.3;
-}
-.promptai-item-info small {
-  color: var(--fg-color, #888);
-  font-size: 10px;
-}
-
-.promptai-item-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.promptai-item-actions button {
-  font-size: 10px;
-  padding: 2px 5px;
-}
-
-.promptai-badge {
-  align-self: flex-start;
+.promptai-tag-chip {
+  border: 1px solid var(--promptai-border);
   border-radius: 999px;
-  padding: 0 6px;
-  font-size: 10px;
-  background: var(--comfy-input-bg, #333);
-  color: var(--fg-color, #bbb);
+  padding: 4px 9px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #9a9a9a;
+  font-size: 10.5px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
 }
 
-.promptai-badge.pending {
-  color: #fbbf24;
-}
-.promptai-badge.blocked {
-  color: #f87171;
-}
-.promptai-badge.public {
-  color: #6ee7b7;
+.promptai-tag-chip:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
 }
 
-.promptai-field {
+.promptai-tag-chip.active {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: var(--promptai-sky-soft);
+  color: #bae6fd;
+}
+
+.promptai-filter-row {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: var(--fg-color, #aaa);
-}
-
-.promptai-field input,
-.promptai-field textarea,
-.promptai-field select {
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  background: var(--comfy-input-bg, #181818);
-  color: var(--input-text, #eee);
-  padding: 5px 7px;
-  font: inherit;
-}
-
-.promptai-field textarea {
-  resize: vertical;
-}
-.promptai-form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
-}
-.promptai-form-grid .promptai-field:nth-child(1),
-.promptai-form-grid .promptai-field:nth-child(2),
-.promptai-form-grid .promptai-field:nth-child(3),
-.promptai-form-grid .promptai-field:nth-child(4) {
-  grid-column: span 2;
+  align-items: center;
+  gap: 14px;
+  min-height: 18px;
 }
 
 .promptai-check {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  color: #8a8a8a;
   font-size: 11px;
-  color: var(--fg-color, #aaa);
+  cursor: pointer;
+  user-select: none;
 }
+
 .promptai-check input {
-  width: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--promptai-sky);
+  cursor: pointer;
+}
+
+.promptai-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 11px;
+  min-height: 0;
+}
+
+.promptai-status:empty {
+  display: none;
+}
+
+.promptai-status.error {
+  color: var(--promptai-danger);
+}
+
+/* Prompt cards ------------------------------------------------------------ */
+.promptai-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 2px 10px;
+  align-content: start;
+}
+
+.promptai-list.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+  gap: 14px;
+}
+
+.promptai-list.masonry {
+  column-width: 210px;
+  column-gap: 14px;
+}
+
+.promptai-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--promptai-border);
+  border-radius: 14px;
+  background: #121212;
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 170ms ease,
+    transform 170ms ease,
+    box-shadow 170ms ease;
+}
+
+.promptai-list.masonry .promptai-card {
+  display: inline-flex;
+  width: 100%;
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+
+.promptai-card:hover,
+.promptai-card:focus-visible {
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.promptai-card-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background:
+    linear-gradient(140deg, rgba(56, 189, 248, 0.14), transparent 48%),
+    #171717;
+}
+
+.promptai-list.masonry .promptai-card-media {
+  aspect-ratio: auto;
+}
+
+.promptai-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 420ms ease, opacity 220ms ease;
+}
+
+.promptai-list.masonry .promptai-card-media img {
+  height: auto;
+  min-height: 100px;
+}
+
+.promptai-card:hover .promptai-card-media img {
+  transform: scale(1.025);
+}
+
+.promptai-card-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 130px;
+  padding: 16px;
+  box-sizing: border-box;
+  color: #737373;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.promptai-card-badges {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.promptai-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--promptai-border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: #a3a3a3;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+.promptai-badge.public {
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.promptai-badge.muted {
+  color: #8a8a8a;
+}
+
+.promptai-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.48);
+  color: #d4d4d4;
+  font-size: 9px;
+  line-height: 1.25;
+  backdrop-filter: blur(8px);
+}
+
+.promptai-pill.nsfw {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(190, 18, 60, 0.65);
+  color: #fff;
+}
+
+.promptai-pill.pending {
+  color: #fbbf24;
+}
+
+.promptai-pill.blocked {
+  color: #fda4af;
+}
+
+.promptai-pill.public {
+  color: #6ee7b7;
+}
+
+.promptai-pill.private {
+  color: #a5b4fc;
+}
+
+.promptai-pill.local {
+  color: #7dd3fc;
+}
+
+.promptai-pill.muted {
+  color: #a3a3a3;
+}
+
+.promptai-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px 11px;
+}
+
+.promptai-card-info h3 {
+  margin: 0;
+  overflow: hidden;
+  color: #ededed;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promptai-card-info p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #8a8a8a;
+  font-size: 10.5px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.promptai-card-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  overflow: hidden;
+  max-height: 17px;
+}
+
+.promptai-card-tags span {
+  color: #6f6f6f;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.promptai-card-info small {
+  color: #666;
+  font-size: 9.5px;
+}
+
+.promptai-card-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.promptai-card:hover .promptai-card-actions,
+.promptai-card:focus-within .promptai-card-actions {
+  opacity: 1;
+}
+
+.promptai-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 220px;
+  color: #737373;
+  text-align: center;
+}
+
+.promptai-empty-icon {
+  color: #525252;
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.promptai-empty strong {
+  color: #a3a3a3;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.promptai-empty span {
+  font-size: 10.5px;
+}
+
+/* Settings tab ------------------------------------------------------------ */
+.promptai-settings-view {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+}
+
+.promptai-settings {
+  height: 100%;
+  overflow-y: auto;
+  padding: 26px;
+  box-sizing: border-box;
+}
+
+.promptai-settings-card {
+  width: min(620px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.07), transparent 38%),
+    #121212;
+  box-sizing: border-box;
+}
+
+.promptai-settings-card h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+}
+
+.promptai-settings-card > .promptai-muted {
+  margin-top: 6px;
+  margin-bottom: 18px;
+}
+
+.promptai-settings-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #8a8a8a;
+  font-size: 10.5px;
+}
+
+.promptai-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.promptai-notice {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--promptai-border);
+  color: #6f6f6f;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Fields ------------------------------------------------------------------ */
+.promptai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 13px;
+  color: #9a9a9a;
+  font-size: 11px;
+}
+
+.promptai-field > span {
+  padding-left: 1px;
+}
+
+.promptai-field input,
+.promptai-field textarea,
+.promptai-field select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--promptai-border);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #f5f5f5;
+  padding: 8px 10px;
+  font-size: 12px;
+  outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+
+.promptai-field select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #8a8a8a 50%),
+    linear-gradient(135deg, #8a8a8a 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 52%,
+    calc(100% - 10px) 52%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 28px;
+}
+
+.promptai-field input:focus,
+.promptai-field textarea:focus,
+.promptai-field select:focus {
+  border-color: rgba(56, 189, 248, 0.5);
+  background-color: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+}
+
+.promptai-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.promptai-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+
+.promptai-form-grid .promptai-field:nth-child(-n + 5) {
+  grid-column: 1 / -1;
+}
+
+.promptai-save-body > .promptai-primary {
+  margin-top: 4px;
 }
 
 .promptai-preview {
   display: flex;
   align-items: center;
-  gap: 8px;
-  border: 1px dashed var(--border-color, #444);
-  border-radius: 4px;
-  padding: 5px;
-  margin-bottom: 8px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 7px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.02);
+  color: #737373;
   font-size: 10px;
-  color: var(--fg-color, #888);
+  box-sizing: border-box;
 }
 
 .promptai-preview img {
-  max-width: 80px;
-  max-height: 80px;
-  border-radius: 3px;
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+/* Detail modal ------------------------------------------------------------ */
+.promptai-detail-body {
+  display: flex;
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+.promptai-detail-panel {
+  height: min(720px, 86vh);
+}
+
+.promptai-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.9fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.promptai-detail-media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.045), transparent 55%),
+    #080808;
+  box-sizing: border-box;
+}
+
+.promptai-detail-media > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+  object-fit: contain;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.promptai-detail-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 30px;
+  color: #737373;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.promptai-detail-thumbs {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.promptai-detail-thumbs button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.promptai-detail-thumbs button:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.promptai-detail-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.promptai-detail-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--promptai-border);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.promptai-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.promptai-detail-title {
+  margin: 0 0 9px;
+  color: #fafafa;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.promptai-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: #8a8a8a;
+  font-size: 10.5px;
+}
+
+.promptai-detail-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.promptai-detail-tags span {
+  border: 1px solid var(--promptai-border);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #9a9a9a;
+  font-size: 9.5px;
+}
+
+.promptai-detail-section {
+  margin-bottom: 15px;
+}
+
+.promptai-detail-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #8a8a8a;
+  font-size: 10.5px;
+}
+
+.promptai-prompt-box {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px 11px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #d4d4d4;
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.promptai-detail-source {
+  margin-top: 4px;
+  color: #737373;
+  font-size: 10px;
+}
+
+.promptai-detail-source a {
+  color: #7dd3fc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.promptai-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 13px 18px;
+  border-top: 1px solid var(--promptai-border);
+  background: rgba(8, 8, 8, 0.72);
+}
+
+/* Image picker ------------------------------------------------------------ */
+.promptai-upload {
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 0 10px;
+  cursor: pointer;
+}
+
+.promptai-upload input {
+  display: none;
 }
 
 .promptai-image-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 6px;
-  margin-top: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 7px;
+  margin-top: 8px;
 }
 
 .promptai-image-grid button {
-  border: 1px solid var(--border-color, #444);
-  border-radius: 4px;
-  background: var(--comfy-input-bg, #181818);
-  padding: 2px;
+  padding: 3px;
+  border: 1px solid var(--promptai-border);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
   cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.promptai-image-grid button:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  transform: translateY(-1px);
 }
 
 .promptai-image-grid img {
+  display: block;
   width: 100%;
   height: 82px;
+  border-radius: 6px;
   object-fit: cover;
-  display: block;
-  border-radius: 3px;
 }
 
-.promptai-upload {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
+/* Toast ------------------------------------------------------------------- */
 .promptai-toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
+  bottom: 26px;
   z-index: 10050;
-  border: 1px solid var(--border-color, #444);
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
-  background: var(--comfy-menu-bg, #222);
-  color: var(--fg-color, #eee);
-  padding: 7px 14px;
-  font-size: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  background: rgba(20, 20, 20, 0.92);
+  color: #ededed;
+  padding: 8px 15px;
+  font:
+    11.5px/1.4 "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  animation: promptai-toast-in 160ms ease-out;
 }
 
 .promptai-toast.error {
-  color: var(--error-text, #f87171);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #fecdd3;
+}
+
+@keyframes promptai-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Scrollbars -------------------------------------------------------------- */
+.promptai-list,
+.promptai-tag-bar,
+.promptai-detail-scroll,
+.promptai-prompt-box,
+.promptai-settings,
+.promptai-modal-body,
+.promptai-detail-thumbs {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.promptai-list::-webkit-scrollbar,
+.promptai-tag-bar::-webkit-scrollbar,
+.promptai-detail-scroll::-webkit-scrollbar,
+.promptai-prompt-box::-webkit-scrollbar,
+.promptai-settings::-webkit-scrollbar,
+.promptai-modal-body::-webkit-scrollbar,
+.promptai-detail-thumbs::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.promptai-list::-webkit-scrollbar-thumb,
+.promptai-tag-bar::-webkit-scrollbar-thumb,
+.promptai-detail-scroll::-webkit-scrollbar-thumb,
+.promptai-prompt-box::-webkit-scrollbar-thumb,
+.promptai-settings::-webkit-scrollbar-thumb,
+.promptai-modal-body::-webkit-scrollbar-thumb,
+.promptai-detail-thumbs::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Responsive -------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .promptai-overlay {
+    padding: 10px;
+  }
+
+  .promptai-library-sidebar {
+    width: 148px;
+    padding: 14px 8px;
+  }
+
+  .promptai-library-main {
+    padding: 16px 14px 10px;
+  }
+
+  .promptai-library-title h2 {
+    font-size: 20px;
+  }
+
+  .promptai-detail {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .promptai-detail-media {
+    padding: 10px;
+  }
+
+  .promptai-detail-info {
+    border-left: 0;
+    border-top: 1px solid var(--promptai-border);
+  }
+
+  .promptai-list.grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .promptai-library-sidebar {
+    width: 64px;
+    align-items: center;
+  }
+
+  .promptai-brand-copy,
+  .promptai-tab span:not(.promptai-tab-dot) {
+    display: none;
+  }
+
+  .promptai-brand {
+    padding: 2px 0 6px;
+  }
+
+  .promptai-tab {
+    justify-content: center;
+    padding: 9px 0;
+  }
+
+  .promptai-settings {
+    padding: 14px;
+  }
+
+  .promptai-settings-card {
+    padding: 16px;
+  }
+
+  .promptai-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .promptai-form-grid .promptai-field {
+    grid-column: 1 / -1;
+  }
 }

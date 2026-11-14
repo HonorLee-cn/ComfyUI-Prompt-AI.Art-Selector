@@ -13,8 +13,8 @@ SETTINGS_PATH = DATA_DIR / "settings.json"
 KEY_PATH = DATA_DIR / "api_key"
 
 DEFAULT_SETTINGS = {
-    "api_base": "http://localhost:3000",
-    "web_base": "http://localhost:5173",
+    "api_base": "http://localhost:3100",
+    "web_base": "http://localhost:5174",
 }
 
 

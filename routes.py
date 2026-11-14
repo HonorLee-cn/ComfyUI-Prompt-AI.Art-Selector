@@ -45,8 +45,9 @@ async def _cloud_json(
     params: Optional[dict[str, Any]] = None,
     json_body: Optional[dict[str, Any]] = None,
     form: Optional[aiohttp.FormData] = None,
+    require_key: bool = True,
 ) -> Any:
-    headers = _cloud_headers()
+    headers = _cloud_headers() if require_key else {"Accept": "application/json"}
     timeout = aiohttp.ClientTimeout(total=25)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         async with session.request(
@@ -154,15 +155,82 @@ async def test_settings(_request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "user": me.get("user"), **public_settings()})
 
 
+@routes.get("/prompt_ai_art/api/tags")
+async def tag_list(_request: web.Request) -> web.Response:
+    """Merge local tag names with the public cloud tag list."""
+    merged: dict[str, dict[str, Any]] = {}
+    for item in local_library.list_tags():
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        count = int(item.get("count") or 0)
+        merged[name.lower()] = {
+            "id": f"local:{name}",
+            "name": name,
+            "nameZh": name,
+            "nameEn": name,
+            "slug": "",
+            "usageCount": count,
+            "localCount": count,
+        }
+
+    try:
+        payload = await _cloud_json(
+            "GET",
+            "/tags/all",
+            params={"limit": 500},
+            require_key=False,
+        )
+        for tag in payload.get("data") or []:
+            if not isinstance(tag, dict):
+                continue
+            name = str(
+                tag.get("nameZh") or tag.get("nameEn") or tag.get("slug") or ""
+            ).strip()
+            if not name:
+                continue
+            key = name.lower()
+            entry = merged.get(key, {"name": name, "localCount": 0})
+            entry.update(
+                {
+                    "id": tag.get("id"),
+                    "slug": tag.get("slug") or "",
+                    "nameZh": tag.get("nameZh") or name,
+                    "nameEn": tag.get("nameEn") or "",
+                    "usageCount": int(tag.get("usageCount") or 0),
+                }
+            )
+            merged[key] = entry
+    except Exception:
+        # The local library must remain usable when the site is offline.
+        pass
+
+    data = sorted(
+        merged.values(),
+        key=lambda item: (
+            -(item.get("usageCount") or 0),
+            -(item.get("localCount") or 0),
+            str(item.get("name") or "").lower(),
+        ),
+    )
+    return web.json_response({"data": data})
+
+
 @routes.get("/prompt_ai_art/api/local/prompts")
 async def local_list(request: web.Request) -> web.Response:
     allow_nsfw = request.query.get("nsfw", "false").lower() == "true"
+    tags = [
+        value.strip()
+        for value in request.query.get("tags", "").split(",")
+        if value.strip()
+    ]
     data = local_library.list_prompts(
         query=request.query.get("q", ""),
         tag=request.query.get("tag", ""),
         allow_nsfw=allow_nsfw,
         limit=int(request.query.get("limit", "50") or 50),
         offset=int(request.query.get("offset", "0") or 0),
+        tags=tags,
     )
     return web.json_response({"data": data})
 

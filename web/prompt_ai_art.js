@@ -6,21 +6,35 @@ const NODE_CLASS = "PromptAIArtSelector";
 const STRINGS = {
   zh: {
     select: "选择",
+    libraryShort: "词库",
     save: "保存",
-    clear: "清除",
+    clear: "清空",
     settings: "设置",
+    settingsTab: "设置",
     overwrite: "覆盖",
     append: "追加",
     library: "提示词库",
-    shared: "共享库",
-    mine: "我的词库",
-    local: "本地库",
-    images: "图片",
+    local: "本地",
+    shared: "共享",
+    mine: "我的",
+    localTitle: "本地词库",
+    sharedTitle: "共享词库",
+    mineTitle: "我的词库",
+    localDesc: "保存在本机 SQLite 的词条，断网也能用",
+    sharedDesc: "Prompt-AI.ART 已公开的词条",
+    mineDesc: "账号下的全部词条，含待审核与私有",
     search: "搜索标题、提示词或标签…",
+    grid: "网格",
+    masonry: "瀑布流",
+    filterTags: "标签",
+    allTags: "全部",
+    noTags: "暂无标签",
     insert: "插入",
+    inserted: "已写入节点",
     edit: "编辑",
     delete: "删除",
-    empty: "没有词条",
+    empty: "没有找到词条",
+    emptyHint: "换个关键词或标签试试",
     loading: "加载中…",
     error: "加载失败",
     close: "关闭",
@@ -37,22 +51,27 @@ const STRINGS = {
     cloudTarget: "云端",
     saveLocal: "保存到本地",
     saveCloud: "保存到云端",
-    needKey: "请先在设置中绑定 API Key，或改存本地。",
+    needKey: "请在设置中绑定 API Key，或改存本地。",
     cloudFailed: "云端保存失败，可转存本地。",
     saved: "已保存",
+    settingsSaved: "设置已保存",
     deleted: "已删除",
     confirmDelete: "确认删除这条本地词条？",
     settingsTitle: "Prompt-AI.ART 设置",
+    settingsDesc: "配置云端连接与 API Key 绑定",
     apiBase: "API 地址",
     webBase: "站点地址",
     apiKey: "API Key",
     keySaved: "已保存（留空保留）",
     noKey: "未绑定",
+    bound: "已绑定",
     test: "测试连接",
     saveSettings: "保存设置",
-    clearKey: "清除 Key",
+    unbind: "解除绑定",
+    confirmUnbind: "确认解除与当前 API Key 的绑定？本地词库不会受影响。",
+    unbound: "已解除绑定",
     connected: "连接成功",
-    keyNotice: "Key 保存在 ComfyUI 主机文件中（0600），前端 JS 不会读取。",
+    keyNotice: "Key 保存在 ComfyUI 主机文件中（权限 0600），前端 JS 不会读取。",
     imagesTitle: "选择图片",
     upload: "上传",
     choose: "选择",
@@ -67,24 +86,52 @@ const STRINGS = {
     targetLocal: "本地",
     targetCloud: "云端",
     cloudNeedKey: "未绑定 Key，只能看公开非 NSFW 内容。",
+    detailTitle: "提示词详情",
+    author: "作者",
+    copy: "复制",
+    copied: "已复制",
+    overwriteWrite: "覆盖写入",
+    appendWrite: "追加写入",
+    source: "来源",
+    openSource: "打开来源",
+    noPrompt: "没有提示词内容",
+    localBadge: "本地",
+    settingsHint: "设置会立即保存在本机，不会写入工作流。",
+    goSettings: "前往设置",
+    viewMode: "显示方式",
+    items: "条",
   },
   en: {
     select: "Select",
+    libraryShort: "Library",
     save: "Save",
     clear: "Clear",
     settings: "Settings",
+    settingsTab: "Settings",
     overwrite: "Overwrite",
     append: "Append",
     library: "Prompt library",
-    shared: "Shared",
-    mine: "My library",
     local: "Local",
-    images: "Images",
+    shared: "Shared",
+    mine: "Mine",
+    localTitle: "Local library",
+    sharedTitle: "Shared library",
+    mineTitle: "My library",
+    localDesc: "Stored in SQLite on this machine, available offline",
+    sharedDesc: "Public prompts from Prompt-AI.ART",
+    mineDesc: "Everything in your account, including pending and private",
     search: "Search title, prompt or tags…",
+    grid: "Grid",
+    masonry: "Masonry",
+    filterTags: "Tags",
+    allTags: "All",
+    noTags: "No tags",
     insert: "Insert",
+    inserted: "Written to node",
     edit: "Edit",
     delete: "Delete",
-    empty: "No prompts",
+    empty: "No prompts found",
+    emptyHint: "Try another keyword or tag",
     loading: "Loading…",
     error: "Failed to load",
     close: "Close",
@@ -104,17 +151,22 @@ const STRINGS = {
     needKey: "Bind an API key in settings, or save locally.",
     cloudFailed: "Cloud save failed. You can save locally.",
     saved: "Saved",
+    settingsSaved: "Settings saved",
     deleted: "Deleted",
     confirmDelete: "Delete this local prompt?",
     settingsTitle: "Prompt-AI.ART settings",
+    settingsDesc: "Configure the cloud connection and API key binding",
     apiBase: "API base",
     webBase: "Web base",
     apiKey: "API key",
     keySaved: "Saved (leave blank to keep)",
     noKey: "Not bound",
+    bound: "Bound",
     test: "Test connection",
     saveSettings: "Save settings",
-    clearKey: "Clear key",
+    unbind: "Unbind",
+    confirmUnbind: "Unbind the current API key? The local library is not affected.",
+    unbound: "Unbound",
     connected: "Connected",
     keyNotice:
       "The key is stored in a 0600 file on the ComfyUI host; frontend JS never reads it.",
@@ -132,6 +184,20 @@ const STRINGS = {
     targetLocal: "Local",
     targetCloud: "Cloud",
     cloudNeedKey: "Without a key you can only see public, non-NSFW prompts.",
+    detailTitle: "Prompt details",
+    author: "Author",
+    copy: "Copy",
+    copied: "Copied",
+    overwriteWrite: "Overwrite",
+    appendWrite: "Append",
+    source: "Source",
+    openSource: "Open source",
+    noPrompt: "No prompt text",
+    localBadge: "Local",
+    settingsHint: "Settings are stored on this machine, not in the workflow.",
+    goSettings: "Open settings",
+    viewMode: "View",
+    items: "items",
   },
 };
 
@@ -166,6 +232,8 @@ function injectStyle() {
   document.head.appendChild(link);
 }
 
+const overlayStack = [];
+
 function toast(message, isError = false) {
   const element = document.createElement("div");
   element.className = `promptai-toast${isError ? " error" : ""}`;
@@ -197,6 +265,20 @@ function setStatus(label, text, isError = false) {
   label.classList.toggle("error", isError);
 }
 
+function div(className = "") {
+  const element = document.createElement("div");
+  if (className) element.className = className;
+  return element;
+}
+
+function makeButton(label, className = "promptai-secondary") {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = className;
+  element.textContent = label;
+  return element;
+}
+
 function createOverlay(title, extraClass = "") {
   const overlay = document.createElement("div");
   overlay.className = `promptai-overlay ${extraClass}`.trim();
@@ -219,19 +301,23 @@ function createOverlay(title, extraClass = "") {
   document.body.append(overlay);
 
   const close = () => {
+    const index = overlayStack.indexOf(close);
+    if (index >= 0) overlayStack.splice(index, 1);
     overlay.remove();
     document.removeEventListener("keydown", onKey);
   };
   const onKey = (event) => {
-    if (event.key === "Escape") close();
+    if (event.key === "Escape" && overlayStack[overlayStack.length - 1] === close)
+      close();
   };
+  overlayStack.push(close);
   closeButton.addEventListener("click", close);
   overlay.addEventListener("mousedown", (event) => {
     if (event.target === overlay) close();
   });
   document.addEventListener("keydown", onKey);
 
-  return { overlay, panel, body, close };
+  return { overlay, panel, header, body, close, heading };
 }
 
 function field(labelText, element) {
@@ -269,24 +355,262 @@ function statusLabel(prompt) {
   return map[prompt.status] || prompt.status;
 }
 
-function insertText(node, text, textareaElement) {
-  const mode = node.properties?.promptAiMode || "overwrite";
+function tagText(tag) {
+  if (typeof tag === "string") return tag;
+  return tag.name || tag.nameZh || tag.nameEn || tag.slug || "";
+}
+
+function tagDisplay(tag) {
+  if (typeof tag === "string") return tag;
+  const zh = tag.nameZh || tag.name || "";
+  const en = tag.nameEn || tag.name || "";
+  return LOCALE === "zh" ? zh || en : en || zh;
+}
+
+function tagKey(tag) {
+  return `${tag.id || tag.slug || tagText(tag)}`.toLowerCase();
+}
+
+function tagForScope(tag, scope) {
+  if (typeof tag === "string") return tag;
+  if (scope === "local") return tagText(tag);
+  return tag.slug || tagText(tag);
+}
+
+function promptTitle(prompt) {
+  return (
+    prompt.title ||
+    (prompt.promptZh || prompt.promptEn || "").slice(0, 80) ||
+    "Untitled"
+  );
+}
+
+function promptSummary(prompt, length = 120) {
+  const text = prompt.promptZh || prompt.promptEn || "";
+  return text.length > length ? `${text.slice(0, length)}…` : text;
+}
+
+function promptBody(prompt) {
+  return (prompt.promptEn || prompt.promptZh || "").trim();
+}
+
+function promptPreview(prompt) {
+  const media = prompt.media?.[0];
+  const variants = media?.variants || {};
+  return (
+    prompt.preview ||
+    (prompt.previewPath ? imageUrl(prompt.previewPath) : null) ||
+    variants.m ||
+    variants.s ||
+    media?.url ||
+    null
+  );
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    document.body.append(helper);
+    helper.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      helper.remove();
+    }
+  }
+}
+
+function insertText(node, text, textareaElement, mode = "overwrite") {
   const current = textareaElement.value.trim();
   textareaElement.value =
     mode === "append" && current ? `${current}, ${text}` : text;
   textareaElement.dispatchEvent(new Event("input", { bubbles: true }));
+  node.setDirtyCanvas?.(true, true);
+}
+
+function createSettingsPanel(onChanged) {
+  const root = div("promptai-settings");
+  const card = div("promptai-settings-card");
+  const heading = document.createElement("h2");
+  heading.textContent = t("settingsTitle");
+  const description = document.createElement("p");
+  description.className = "promptai-muted";
+  description.textContent = t("settingsDesc");
+
+  const boundRow = div("promptai-settings-status");
+  const badge = document.createElement("span");
+  badge.className = "promptai-badge";
+  const hint = document.createElement("span");
+  hint.textContent = t("settingsHint");
+  boundRow.append(badge, hint);
+
+  const apiBase = input("");
+  const webBase = input("");
+  const apiKey = input("", "password");
+  apiKey.autocomplete = "new-password";
+
+  const status = document.createElement("p");
+  status.className = "promptai-status";
+  const actions = div("promptai-actions");
+  const save = makeButton(t("saveSettings"), "promptai-primary");
+  const test = makeButton(t("test"), "promptai-secondary");
+  const unbind = makeButton(t("unbind"), "promptai-danger");
+  actions.append(save, test, unbind);
+
+  const notice = document.createElement("p");
+  notice.className = "promptai-muted promptai-notice";
+  notice.textContent = t("keyNotice");
+
+  card.append(
+    heading,
+    description,
+    boundRow,
+    field(t("apiBase"), apiBase),
+    field(t("webBase"), webBase),
+    field(t("apiKey"), apiKey),
+    actions,
+    status,
+    notice,
+  );
+  root.append(card);
+
+  async function load() {
+    try {
+      const settings = await api("/settings");
+      apiBase.value = settings.apiBase;
+      webBase.value = settings.webBase;
+      apiKey.value = "";
+      apiKey.placeholder = settings.hasApiKey
+        ? `${t("keySaved")} ${settings.apiKeyMasked || ""}`
+        : t("noKey");
+      badge.textContent = settings.hasApiKey
+        ? `${t("bound")}${settings.apiKeyMasked ? ` · ${settings.apiKeyMasked}` : ""}`
+        : t("noKey");
+      badge.className = `promptai-badge ${settings.hasApiKey ? "public" : "muted"}`;
+      unbind.disabled = !settings.hasApiKey;
+    } catch (error) {
+      setStatus(status, error.message, true);
+    }
+  }
+
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    setStatus(status, t("loading"));
+    try {
+      const payload = {
+        apiBase: apiBase.value.trim(),
+        webBase: webBase.value.trim(),
+      };
+      if (apiKey.value.trim()) payload.apiKey = apiKey.value.trim();
+      await api("/settings", { method: "POST", body: JSON.stringify(payload) });
+      toast(t("settingsSaved"));
+      await load();
+      onChanged?.();
+    } catch (error) {
+      setStatus(status, error.message, true);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  test.addEventListener("click", async () => {
+    test.disabled = true;
+    setStatus(status, t("loading"));
+    try {
+      const result = await api("/settings/test", { method: "POST" });
+      setStatus(status, `${t("connected")} @${result.user?.username || "?"}`);
+    } catch (error) {
+      setStatus(status, error.message, true);
+    } finally {
+      test.disabled = false;
+    }
+  });
+
+  unbind.addEventListener("click", async () => {
+    if (!confirm(t("confirmUnbind"))) return;
+    unbind.disabled = true;
+    setStatus(status, t("loading"));
+    try {
+      await api("/settings", {
+        method: "POST",
+        body: JSON.stringify({ clearApiKey: true }),
+      });
+      toast(t("unbound"));
+      await load();
+      onChanged?.();
+    } catch (error) {
+      setStatus(status, error.message, true);
+    } finally {
+      unbind.disabled = false;
+    }
+  });
+
+  return { element: root, load };
 }
 
 async function openLibraryModal(node, textareaElement) {
-  const { body, close } = createOverlay(t("library"));
-  const tabs = document.createElement("div");
-  tabs.className = "promptai-tabs";
-  const controls = document.createElement("div");
-  controls.className = "promptai-row";
+  const { body, close } = createOverlay(t("library"), "promptai-overlay-library");
+  body.classList.add("promptai-library-body");
+
+  const shell = div("promptai-library");
+  const sidebar = div("promptai-library-sidebar");
+  const brand = div("promptai-brand");
+  const brandMark = div("promptai-brand-mark");
+  brandMark.textContent = "P";
+  const brandCopy = div("promptai-brand-copy");
+  const brandName = document.createElement("strong");
+  brandName.textContent = "PROMPT-AI.ART";
+  const brandSub = document.createElement("small");
+  brandSub.textContent = "SELECTOR";
+  brandCopy.append(brandName, brandSub);
+  brand.append(brandMark, brandCopy);
+
+  const tabs = div("promptai-tabs promptai-tabs-vertical");
+  const content = div("promptai-library-content");
+  const libraryView = div("promptai-library-main");
+  const settingsView = div("promptai-settings-view");
+  settingsView.style.display = "none";
+
+  const headingRow = div("promptai-library-heading");
+  const titleWrap = div("promptai-library-title");
+  const scopeTitle = document.createElement("h2");
+  const scopeDescription = document.createElement("p");
+  scopeDescription.className = "promptai-muted";
+  titleWrap.append(scopeTitle, scopeDescription);
+  const count = document.createElement("span");
+  count.className = "promptai-count";
+  headingRow.append(titleWrap, count);
+
+  const searchRow = div("promptai-search-row");
   const search = input("");
   search.placeholder = t("search");
   search.className = "promptai-search";
-  controls.append(search);
+  const viewToggle = div("promptai-view-toggle");
+  const gridButton = makeButton("▦", "promptai-view-button");
+  gridButton.title = t("grid");
+  const masonryButton = makeButton("☷", "promptai-view-button");
+  masonryButton.title = t("masonry");
+  viewToggle.append(gridButton, masonryButton);
+  searchRow.append(search, viewToggle);
+
+  const tagBar = div("promptai-tag-bar");
+  const filterRow = div("promptai-filter-row");
   const nsfwLabel = document.createElement("label");
   nsfwLabel.className = "promptai-check";
   const nsfwCheck = document.createElement("input");
@@ -294,44 +618,261 @@ async function openLibraryModal(node, textareaElement) {
   const nsfwText = document.createElement("span");
   nsfwText.textContent = t("showNsfw");
   nsfwLabel.append(nsfwCheck, nsfwText);
+
   const status = document.createElement("p");
   status.className = "promptai-status";
-  const list = document.createElement("div");
-  list.className = "promptai-list";
-  body.append(tabs, controls, nsfwLabel, status, list);
+  const list = div("promptai-list grid");
 
-  let scope = "shared";
-  let timer = 0;
+  libraryView.append(
+    headingRow,
+    searchRow,
+    tagBar,
+    filterRow,
+    status,
+    list,
+  );
+  filterRow.append(nsfwLabel);
+
+  const settingsPanel = createSettingsPanel(() => {
+    if (scope !== "settings") void load();
+    void loadTags();
+  });
+  settingsView.append(settingsPanel.element);
+
+  shell.append(sidebar, content);
+  sidebar.append(brand, tabs);
+  content.append(libraryView, settingsView);
+  body.append(shell);
+
   const scopes = [
+    ["local", t("local")],
     ["shared", t("shared")],
     ["mine", t("mine")],
-    ["local", t("local")],
   ];
+  let scope = "local";
+  let allTags = [];
+  let selectedTags = new Map();
+  let viewMode = "grid";
+  try {
+    if (localStorage.getItem("promptai.comfy.view") === "masonry")
+      viewMode = "masonry";
+  } catch {
+    viewMode = "grid";
+  }
+  let timer = 0;
 
-  for (const [key, label] of scopes) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "promptai-tab";
-    button.textContent = label;
-    button.dataset.scope = key;
-    if (key === scope) button.classList.add("active");
-    button.addEventListener("click", () => {
-      scope = key;
-      for (const child of tabs.children)
-        child.classList.toggle("active", child.dataset.scope === key);
-      nsfwLabel.style.display = key === "local" ? "flex" : "none";
+  function setView(next) {
+    viewMode = next;
+    list.className = `promptai-list ${next}`;
+    gridButton.classList.toggle("active", next === "grid");
+    masonryButton.classList.toggle("active", next === "masonry");
+    try {
+      localStorage.setItem("promptai.comfy.view", next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function setScope(next) {
+    scope = next;
+    for (const child of tabs.children) {
+      child.classList.toggle("active", child.dataset.scope === next);
+    }
+    const isSettings = next === "settings";
+    libraryView.style.display = isSettings ? "none" : "flex";
+    settingsView.style.display = isSettings ? "block" : "none";
+    if (isSettings) {
+      void settingsPanel.load();
+      return;
+    }
+    const meta = {
+      local: [t("localTitle"), t("localDesc")],
+      shared: [t("sharedTitle"), t("sharedDesc")],
+      mine: [t("mineTitle"), t("mineDesc")],
+    }[next];
+    scopeTitle.textContent = meta[0];
+    scopeDescription.textContent = meta[1];
+    nsfwLabel.style.display = next === "local" ? "flex" : "none";
+    selectedTags.clear();
+    renderTagBar();
+    void load();
+  }
+
+  function renderTagBar() {
+    tagBar.innerHTML = "";
+    const allChip = makeButton(
+      t("allTags"),
+      `promptai-tag-chip${selectedTags.size ? "" : " active"}`,
+    );
+    allChip.addEventListener("click", () => {
+      selectedTags.clear();
+      renderTagBar();
       void load();
     });
-    tabs.append(button);
+    tagBar.append(allChip);
+    if (!allTags.length) {
+      const empty = document.createElement("span");
+      empty.className = "promptai-muted";
+      empty.textContent = t("noTags");
+      tagBar.append(empty);
+      return;
+    }
+    for (const tag of allTags) {
+      const chip = makeButton(
+        tagDisplay(tag),
+        `promptai-tag-chip${selectedTags.has(tagKey(tag)) ? " active" : ""}`,
+      );
+      chip.title = tagDisplay(tag);
+      chip.addEventListener("click", () => {
+        const key = tagKey(tag);
+        if (selectedTags.has(key)) selectedTags.delete(key);
+        else selectedTags.set(key, tag);
+        renderTagBar();
+        void load();
+      });
+      tagBar.append(chip);
+    }
   }
-  nsfwLabel.style.display = "none";
+
+  async function loadTags() {
+    try {
+      const data = await api("/tags");
+      allTags = data.data || [];
+    } catch {
+      allTags = [];
+    }
+    renderTagBar();
+  }
+
+  function createCard(prompt) {
+    const card = div("promptai-card");
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    const preview = promptPreview(prompt);
+    const media = div("promptai-card-media");
+    if (preview) {
+      const img = document.createElement("img");
+      img.src = preview;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.alt = promptTitle(prompt);
+      media.append(img);
+    } else {
+      const placeholder = div("promptai-card-placeholder");
+      placeholder.textContent = promptSummary(prompt, 160) || t("noPrompt");
+      media.append(placeholder);
+    }
+
+    const badges = div("promptai-card-badges");
+    if (prompt.nsfwLevel > 0) {
+      const nsfw = document.createElement("span");
+      nsfw.className = "promptai-pill nsfw";
+      nsfw.textContent = "NSFW";
+      badges.append(nsfw);
+    }
+    if (prompt.status) {
+      const badge = document.createElement("span");
+      badge.className = `promptai-pill ${prompt.status}`;
+      badge.textContent = statusLabel(prompt);
+      badges.append(badge);
+    }
+    if (scope === "local") {
+      const localBadge = document.createElement("span");
+      localBadge.className = "promptai-pill local";
+      localBadge.textContent = t("localBadge");
+      badges.append(localBadge);
+    }
+    media.append(badges);
+
+    const info = div("promptai-card-info");
+    const title = document.createElement("h3");
+    title.textContent = promptTitle(prompt);
+    info.append(title);
+    const summary = document.createElement("p");
+    summary.textContent = promptSummary(prompt);
+    info.append(summary);
+    if (prompt.tags?.length) {
+      const tags = div("promptai-card-tags");
+      for (const tag of prompt.tags.slice(0, 3)) {
+        const chip = document.createElement("span");
+        chip.textContent = `#${tagText(tag)}`;
+        tags.append(chip);
+      }
+      info.append(tags);
+    }
+    const author =
+      prompt.author?.nickname || prompt.author?.username || "";
+    if (author) {
+      const meta = document.createElement("small");
+      meta.textContent = `${t("author")} ${author}`;
+      info.append(meta);
+    }
+    const actions = div("promptai-card-actions");
+    actions.append(
+      makeButton(t("overwriteWrite"), "promptai-chip-action"),
+      makeButton(t("appendWrite"), "promptai-chip-action"),
+    );
+    info.append(actions);
+
+    card.append(media, info);
+    const open = () =>
+      openPromptDetail(node, textareaElement, prompt, {
+        scope,
+        onChanged: () => {
+          void load();
+          void loadTags();
+        },
+        onCloseLibrary: close,
+      });
+    card.addEventListener("click", (event) => {
+      if (event.target.closest(".promptai-card-actions")) return;
+      open();
+    });
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open();
+      }
+    });
+    actions.children[0].addEventListener("click", () => {
+      const text = promptBody(prompt);
+      if (!text) {
+        toast(t("noPrompt"), true);
+        return;
+      }
+      insertText(node, text, textareaElement, "overwrite");
+      close();
+      toast(t("inserted"));
+    });
+    actions.children[1].addEventListener("click", () => {
+      const text = promptBody(prompt);
+      if (!text) {
+        toast(t("noPrompt"), true);
+        return;
+      }
+      insertText(node, text, textareaElement, "append");
+      close();
+      toast(t("inserted"));
+    });
+    return card;
+  }
 
   async function load() {
     setStatus(status, t("loading"));
     list.innerHTML = "";
+    count.textContent = "";
     try {
       const query = new URLSearchParams();
       if (search.value.trim()) query.set("q", search.value.trim());
+      if (selectedTags.size) {
+        query.set(
+          "tags",
+          [...selectedTags.values()]
+            .map((tag) => tagForScope(tag, scope))
+            .filter(Boolean)
+            .join(","),
+        );
+      }
       if (scope === "local" && nsfwCheck.checked) query.set("nsfw", "true");
       if (scope !== "local")
         query.set("scope", scope === "shared" ? "public" : "mine");
@@ -341,122 +882,239 @@ async function openLibraryModal(node, textareaElement) {
           : `/cloud/prompts?${query.toString()}`,
       );
       setStatus(status, "");
-      if (!data.data?.length) {
-        setStatus(status, t("empty"));
+      const prompts = data.data || [];
+      count.textContent = prompts.length ? `${prompts.length} ${t("items")}` : "";
+      if (!prompts.length) {
+        const empty = div("promptai-empty");
+        const icon = div("promptai-empty-icon");
+        icon.textContent = "◇";
+        const message = document.createElement("strong");
+        message.textContent = t("empty");
+        const hint = document.createElement("span");
+        hint.textContent = t("emptyHint");
+        empty.append(icon, message, hint);
+        list.append(empty);
         return;
       }
-
-      for (const prompt of data.data) {
-        const row = document.createElement("div");
-        row.className = "promptai-item";
-        const preview =
-          prompt.preview ||
-          (prompt.previewPath ? imageUrl(prompt.previewPath) : null) ||
-          (prompt.media && prompt.media[0]?.url);
-        if (preview) {
-          const img = document.createElement("img");
-          img.src = preview;
-          img.loading = "lazy";
-          row.append(img);
-        }
-        const info = document.createElement("div");
-        info.className = "promptai-item-info";
-        const title = document.createElement("strong");
-        title.textContent =
-          prompt.title || prompt.promptZh || prompt.promptEn || "Untitled";
-        info.append(title);
-        if (prompt.status) {
-          const badge = document.createElement("span");
-          badge.className = `promptai-badge ${prompt.status}`;
-          badge.textContent = statusLabel(prompt);
-          info.append(badge);
-        }
-        const text = document.createElement("p");
-        text.textContent = (prompt.promptZh || prompt.promptEn || "").slice(
-          0,
-          100,
-        );
-        info.append(text);
-        if (prompt.tags?.length) {
-          const tags = document.createElement("small");
-          tags.textContent = prompt.tags
-            .map(
-              (tag) =>
-                `#${typeof tag === "string" ? tag : tag.nameZh || tag.nameEn}`,
-            )
-            .join(" ");
-          info.append(tags);
-        }
-        row.append(info);
-
-        const actions = document.createElement("div");
-        actions.className = "promptai-item-actions";
-        const insert = document.createElement("button");
-        insert.type = "button";
-        insert.className = "promptai-primary";
-        insert.textContent = t("insert");
-        insert.addEventListener("click", () => {
-          insertText(
-            node,
-            prompt.promptEn || prompt.promptZh || "",
-            textareaElement,
-          );
-          close();
-        });
-        actions.append(insert);
-
-        if (scope === "local") {
-          const edit = document.createElement("button");
-          edit.type = "button";
-          edit.textContent = t("edit");
-          edit.addEventListener("click", () => {
-            close();
-            void openSaveModal(node, prompt);
-          });
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "promptai-danger";
-          remove.textContent = t("delete");
-          remove.addEventListener("click", async () => {
-            if (!confirm(t("confirmDelete"))) return;
-            try {
-              await api(`/local/prompts/${prompt.id}`, { method: "DELETE" });
-              toast(t("deleted"));
-              await load();
-            } catch (error) {
-              toast(error.message, true);
-            }
-          });
-          actions.append(edit, remove);
-        }
-
-        row.append(actions);
-        list.append(row);
-      }
+      for (const prompt of prompts) list.append(createCard(prompt));
     } catch (error) {
       const message = error.message || t("error");
       setStatus(status, message, true);
-      if (message.includes("API Key") || message.includes("API key")) {
-        const settingsButton = document.createElement("button");
-        settingsButton.type = "button";
-        settingsButton.textContent = t("settings");
-        settingsButton.className = "promptai-primary";
-        settingsButton.addEventListener("click", () => openSettingsModal());
-        status.append(settingsButton);
+      if (
+        message.includes("API Key") ||
+        message.includes("API key") ||
+        message.includes("未绑定")
+      ) {
+        const goSettings = makeButton(t("goSettings"), "promptai-link");
+        goSettings.addEventListener("click", () => setScope("settings"));
+        status.append(goSettings);
       }
     }
   }
+
+  for (const [key, label] of scopes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "promptai-tab";
+    button.dataset.scope = key;
+    const dot = document.createElement("span");
+    dot.className = "promptai-tab-dot";
+    const text = document.createElement("span");
+    text.textContent = label;
+    button.append(dot, text);
+    button.addEventListener("click", () => setScope(key));
+    tabs.append(button);
+  }
+  const settingsTab = document.createElement("button");
+  settingsTab.type = "button";
+  settingsTab.className = "promptai-tab promptai-tab-settings";
+  settingsTab.dataset.scope = "settings";
+  const settingsDot = document.createElement("span");
+  settingsDot.className = "promptai-tab-dot";
+  const settingsText = document.createElement("span");
+  settingsText.textContent = t("settingsTab");
+  settingsTab.append(settingsDot, settingsText);
+  settingsTab.addEventListener("click", () => setScope("settings"));
+  tabs.append(settingsTab);
 
   search.addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(() => void load(), 300);
   });
   nsfwCheck.addEventListener("change", () => void load());
-
-  await load();
+  gridButton.addEventListener("click", () => setView("grid"));
+  masonryButton.addEventListener("click", () => setView("masonry"));
+  setView(viewMode);
+  setScope("local");
+  void loadTags();
 }
 
-async function openSaveModal(node, localPrompt = null) {
+function openPromptDetail(node, textareaElement, prompt, options = {}) {
+  const { panel, body, close } = createOverlay(
+    t("detailTitle"),
+    "promptai-overlay-detail",
+  );
+  panel.classList.add("promptai-detail-panel");
+  body.classList.add("promptai-detail-body");
+
+  const layout = div("promptai-detail");
+  const mediaPane = div("promptai-detail-media");
+  const info = div("promptai-detail-info");
+  const scroll = div("promptai-detail-scroll");
+  const actions = div("promptai-detail-actions");
+
+  const preview = promptPreview(prompt);
+  let mainImage = null;
+  if (preview) {
+    mainImage = document.createElement("img");
+    mainImage.src = preview;
+    mainImage.alt = promptTitle(prompt);
+    mediaPane.append(mainImage);
+  } else {
+    const placeholder = div("promptai-detail-placeholder");
+    placeholder.textContent = promptSummary(prompt, 220) || t("noPrompt");
+    mediaPane.append(placeholder);
+  }
+  if (prompt.media?.length > 1) {
+    const thumbs = div("promptai-detail-thumbs");
+    for (const item of prompt.media) {
+      const url =
+        item.variants?.m || item.variants?.s || item.url || null;
+      if (!url) continue;
+      const thumb = document.createElement("button");
+      thumb.type = "button";
+      const image = document.createElement("img");
+      image.src = url;
+      image.loading = "lazy";
+      thumb.append(image);
+      thumb.addEventListener("click", () => {
+        if (mainImage) mainImage.src = url;
+      });
+      thumbs.append(thumb);
+    }
+    if (thumbs.children.length) mediaPane.append(thumbs);
+  }
+
+  const title = document.createElement("h2");
+  title.className = "promptai-detail-title";
+  title.textContent = promptTitle(prompt);
+  scroll.append(title);
+
+  const meta = div("promptai-detail-meta");
+  const author =
+    prompt.author?.nickname || prompt.author?.username || "";
+  if (author) {
+    const authorLine = document.createElement("span");
+    authorLine.textContent = `${t("author")} ${author}`;
+    meta.append(authorLine);
+  }
+  if (prompt.status) {
+    const badge = document.createElement("span");
+    badge.className = `promptai-pill ${prompt.status}`;
+    badge.textContent = statusLabel(prompt);
+    meta.append(badge);
+  }
+  if (prompt.nsfwLevel > 0) {
+    const nsfw = document.createElement("span");
+    nsfw.className = "promptai-pill nsfw";
+    nsfw.textContent = `NSFW ${prompt.nsfwLevel}`;
+    meta.append(nsfw);
+  }
+  if (meta.children.length) scroll.append(meta);
+
+  if (prompt.tags?.length) {
+    const tags = div("promptai-detail-tags");
+    for (const tag of prompt.tags) {
+      const chip = document.createElement("span");
+      chip.textContent = `#${tagText(tag)}`;
+      tags.append(chip);
+    }
+    scroll.append(tags);
+  }
+
+  function addSection(labelText, value) {
+    if (!value) return;
+    const section = div("promptai-detail-section");
+    const head = div("promptai-detail-section-head");
+    const label = document.createElement("span");
+    label.textContent = labelText;
+    const copy = makeButton(t("copy"), "promptai-copy");
+    copy.addEventListener("click", async () => {
+      const ok = await copyText(value);
+      if (!ok) return;
+      copy.textContent = t("copied");
+      setTimeout(() => {
+        copy.textContent = t("copy");
+      }, 1400);
+    });
+    head.append(label, copy);
+    const contentBox = div("promptai-prompt-box");
+    contentBox.textContent = value;
+    section.append(head, contentBox);
+    scroll.append(section);
+  }
+
+  addSection(t("promptZh"), prompt.promptZh || "");
+  addSection(t("promptEn"), prompt.promptEn || "");
+  addSection(t("negative"), prompt.negativePrompt || "");
+
+  if (prompt.sourceUrl) {
+    const source = div("promptai-detail-source");
+    const label = document.createElement("span");
+    label.textContent = `${t("source")} `;
+    const link = document.createElement("a");
+    link.href = prompt.sourceUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = hostOf(prompt.sourceUrl) || t("openSource");
+    source.append(label, link);
+    scroll.append(source);
+  }
+
+  const text = promptBody(prompt);
+  const overwrite = makeButton(t("overwriteWrite"), "promptai-primary");
+  const append = makeButton(t("appendWrite"), "promptai-secondary");
+  const write = (mode) => {
+    if (!text) {
+      toast(t("noPrompt"), true);
+      return;
+    }
+    insertText(node, text, textareaElement, mode);
+    close();
+    options.onCloseLibrary?.();
+    toast(t("inserted"));
+  };
+  overwrite.addEventListener("click", () => write("overwrite"));
+  append.addEventListener("click", () => write("append"));
+  actions.append(overwrite, append);
+
+  if (options.scope === "local") {
+    const edit = makeButton(t("edit"), "promptai-chip-action");
+    edit.addEventListener("click", () => {
+      close();
+      void openSaveModal(node, prompt, () => options.onChanged?.());
+    });
+    const remove = makeButton(t("delete"), "promptai-danger");
+    remove.addEventListener("click", async () => {
+      if (!confirm(t("confirmDelete"))) return;
+      try {
+        await api(`/local/prompts/${prompt.id}`, { method: "DELETE" });
+        toast(t("deleted"));
+        close();
+        options.onChanged?.();
+      } catch (error) {
+        toast(error.message, true);
+      }
+    });
+    actions.append(edit, remove);
+  }
+
+  info.append(scroll, actions);
+  layout.append(mediaPane, info);
+  body.append(layout);
+}
+
+async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const settings = await api("/settings").catch(() => ({
     hasApiKey: false,
     apiKeyMasked: null,
@@ -464,6 +1122,7 @@ async function openSaveModal(node, localPrompt = null) {
   const { body, close } = createOverlay(
     t(localPrompt ? "localEdit" : "saveTitle"),
   );
+  body.classList.add("promptai-save-body");
   const currentText = node.__promptAiTextarea?.value || "";
   const looksChinese = /[\u4e00-\u9fff]/.test(currentText);
 
@@ -503,8 +1162,7 @@ async function openSaveModal(node, localPrompt = null) {
   target.value = "local";
 
   let imagePath = localPrompt?.previewPath || null;
-  const preview = document.createElement("div");
-  preview.className = "promptai-preview";
+  const preview = div("promptai-preview");
   const previewImage = document.createElement("img");
   const previewText = document.createElement("span");
   previewText.textContent = imagePath ? imagePath : t("noPreview");
@@ -512,9 +1170,7 @@ async function openSaveModal(node, localPrompt = null) {
   preview.append(previewImage, previewText);
   previewImage.style.display = imagePath ? "block" : "none";
 
-  const pickImage = document.createElement("button");
-  pickImage.type = "button";
-  pickImage.textContent = t("images");
+  const pickImage = makeButton(t("images"), "promptai-secondary");
   pickImage.addEventListener("click", () => {
     openImagePicker((selected) => {
       imagePath = selected.path;
@@ -526,15 +1182,9 @@ async function openSaveModal(node, localPrompt = null) {
 
   const status = document.createElement("p");
   status.className = "promptai-status";
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.className = "promptai-primary";
-  saveButton.textContent = t("save");
+  const saveButton = makeButton(t("save"), "promptai-primary");
 
-  const fallback = document.createElement("button");
-  fallback.type = "button";
-  fallback.className = "promptai-secondary";
-  fallback.textContent = t("saveLocal");
+  const fallback = makeButton(t("saveLocal"), "promptai-secondary");
   fallback.style.display = "none";
 
   async function saveLocally() {
@@ -591,6 +1241,7 @@ async function openSaveModal(node, localPrompt = null) {
       }
       toast(t("saved"));
       close();
+      onSaved?.();
     } catch (error) {
       setStatus(
         status,
@@ -608,13 +1259,13 @@ async function openSaveModal(node, localPrompt = null) {
       await saveLocally();
       toast(t("saved"));
       close();
+      onSaved?.();
     } catch (error) {
       setStatus(status, error.message, true);
     }
   });
 
-  const grid = document.createElement("div");
-  grid.className = "promptai-form-grid";
+  const grid = div("promptai-form-grid");
   grid.append(
     field(t("title"), title),
     field(t("promptZh"), promptZh),
@@ -629,109 +1280,18 @@ async function openSaveModal(node, localPrompt = null) {
 
   if (!settings.hasApiKey) {
     const notice = document.createElement("p");
-    notice.className = "promptai-status";
+    notice.className = "promptai-muted";
     notice.textContent = t("needKey");
     body.append(notice);
   }
 }
 
-function openSettingsModal() {
-  const { body, close } = createOverlay(t("settingsTitle"));
-  const apiBase = input("");
-  const webBase = input("");
-  const apiKey = input("", "password");
-  const status = document.createElement("p");
-  status.className = "promptai-status";
-  const save = document.createElement("button");
-  save.type = "button";
-  save.className = "promptai-primary";
-  save.textContent = t("saveSettings");
-  const test = document.createElement("button");
-  test.type = "button";
-  test.className = "promptai-secondary";
-  test.textContent = t("test");
-  const clear = document.createElement("button");
-  clear.type = "button";
-  clear.className = "promptai-danger";
-  clear.textContent = t("clearKey");
-  const notice = document.createElement("p");
-  notice.className = "promptai-status";
-  notice.textContent = t("keyNotice");
-
-  const actions = document.createElement("div");
-  actions.className = "promptai-row";
-  actions.append(save, test, clear);
-  body.append(
-    field(t("apiBase"), apiBase),
-    field(t("webBase"), webBase),
-    field(t("apiKey"), apiKey),
-    notice,
-    actions,
-    status,
-  );
-
-  async function load() {
-    try {
-      const settings = await api("/settings");
-      apiBase.value = settings.apiBase;
-      webBase.value = settings.webBase;
-      apiKey.value = "";
-      apiKey.placeholder = settings.hasApiKey
-        ? `${t("keySaved")} ${settings.apiKeyMasked || ""}`
-        : t("noKey");
-    } catch (error) {
-      setStatus(status, error.message, true);
-    }
-  }
-
-  save.addEventListener("click", async () => {
-    try {
-      const payload = {
-        apiBase: apiBase.value.trim(),
-        webBase: webBase.value.trim(),
-      };
-      if (apiKey.value.trim()) payload.apiKey = apiKey.value.trim();
-      await api("/settings", { method: "POST", body: JSON.stringify(payload) });
-      toast(t("saved"));
-      await load();
-    } catch (error) {
-      setStatus(status, error.message, true);
-    }
-  });
-
-  test.addEventListener("click", async () => {
-    setStatus(status, t("loading"));
-    try {
-      const result = await api("/settings/test", { method: "POST" });
-      setStatus(status, `${t("connected")} @${result.user?.username || "?"}`);
-    } catch (error) {
-      setStatus(status, error.message, true);
-    }
-  });
-
-  clear.addEventListener("click", async () => {
-    try {
-      await api("/settings", {
-        method: "POST",
-        body: JSON.stringify({ clearApiKey: true }),
-      });
-      toast(t("saved"));
-      await load();
-    } catch (error) {
-      setStatus(status, error.message, true);
-    }
-  });
-
-  void load();
-}
-
 function openImagePicker(callback) {
-  const { overlay, body, close } = createOverlay(
+  const { body, close } = createOverlay(
     t("imagesTitle"),
     "promptai-overlay-top",
   );
-  const tabs = document.createElement("div");
-  tabs.className = "promptai-tabs";
+  const tabs = div("promptai-tabs");
   const uploadLabel = document.createElement("label");
   uploadLabel.className = "promptai-primary promptai-upload";
   uploadLabel.textContent = t("upload");
@@ -742,8 +1302,7 @@ function openImagePicker(callback) {
   uploadLabel.append(upload);
   const status = document.createElement("p");
   status.className = "promptai-status";
-  const grid = document.createElement("div");
-  grid.className = "promptai-image-grid";
+  const grid = div("promptai-image-grid");
   body.append(tabs, uploadLabel, status, grid);
 
   let root = "input";
@@ -833,7 +1392,7 @@ function setupNode(node) {
     };
     node.addWidget(
       "button",
-      t("select"),
+      t("libraryShort"),
       null,
       () => void openLibraryModal(node, proxy),
     );
@@ -842,70 +1401,33 @@ function setupNode(node) {
       proxy.value = "";
       node.setDirtyCanvas?.(true, true);
     });
-    node.addWidget("button", t("settings"), null, () => openSettingsModal());
     return;
   }
 
   if (nativeIndex >= 0) node.widgets.splice(nativeIndex, 1);
 
-  const container = document.createElement("div");
-  container.className = "promptai-widget";
-  const toolbar = document.createElement("div");
-  toolbar.className = "promptai-toolbar";
+  const container = div("promptai-widget");
+  const toolbar = div("promptai-toolbar");
 
-  const selectButton = document.createElement("button");
-  selectButton.type = "button";
-  selectButton.className = "promptai-primary";
-  selectButton.textContent = t("select");
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.className = "promptai-secondary";
-  saveButton.textContent = t("save");
-  const clearButton = document.createElement("button");
-  clearButton.type = "button";
-  clearButton.className = "promptai-secondary";
-  clearButton.textContent = t("clear");
-  const settingsButton = document.createElement("button");
-  settingsButton.type = "button";
-  settingsButton.className = "promptai-icon";
-  settingsButton.textContent = "⚙";
-  settingsButton.title = t("settings");
-  const mode = document.createElement("select");
-  mode.className = "promptai-mode";
-  for (const [value, label] of [
-    ["overwrite", t("overwrite")],
-    ["append", t("append")],
-  ]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    mode.append(option);
-  }
-  mode.value = node.properties?.promptAiMode || "overwrite";
-  mode.addEventListener("change", () => {
-    node.properties = node.properties || {};
-    node.properties.promptAiMode = mode.value;
-    node.setDirtyCanvas?.(true, true);
-  });
+  const selectButton = makeButton(t("libraryShort"), "promptai-btn promptai-btn-primary");
+  const saveButton = makeButton(t("save"), "promptai-btn promptai-btn-ghost");
+  const clearButton = makeButton(t("clear"), "promptai-btn promptai-btn-ghost");
+  toolbar.append(selectButton, saveButton, clearButton);
 
-  toolbar.append(selectButton, saveButton, clearButton, mode, settingsButton);
   const textareaElement = textarea(initialValue, 7);
   textareaElement.className = "promptai-textarea";
   container.append(toolbar, textareaElement);
 
-  let widget;
-  if (typeof node.addDOMWidget === "function") {
-    widget = node.addDOMWidget("text", "text", container, {
-      getValue: () => textareaElement.value,
-      setValue: (value) => {
-        textareaElement.value = value ?? "";
-      },
-      getMinHeight: () => 190,
-      getHeight: () => 210,
-    });
-    widget.serialize = true;
-    widget.value = initialValue;
-  }
+  const widget = node.addDOMWidget("text", "text", container, {
+    getValue: () => textareaElement.value,
+    setValue: (value) => {
+      textareaElement.value = value ?? "";
+    },
+    getMinHeight: () => 190,
+    getHeight: () => 210,
+  });
+  widget.serialize = true;
+  widget.value = initialValue;
 
   node.__promptAiTextarea = textareaElement;
   node.__promptAiWidget = widget;
@@ -926,7 +1448,6 @@ function setupNode(node) {
     textareaElement.value = "";
     syncValue();
   });
-  settingsButton.addEventListener("click", () => openSettingsModal());
 
   const originalConfigure = node.onConfigure;
   node.onConfigure = function (...args) {
@@ -943,8 +1464,8 @@ function setupNode(node) {
     return result;
   };
 
-  const size = node.computeSize?.() || [380, 280];
-  node.setSize?.([Math.max(size[0], 380), Math.max(size[1], 280)]);
+  const size = node.computeSize?.() || [420, 300];
+  node.setSize?.([Math.max(size[0], 420), Math.max(size[1], 300)]);
 }
 
 app.registerExtension({

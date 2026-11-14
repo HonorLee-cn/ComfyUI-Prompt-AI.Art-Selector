@@ -77,6 +77,7 @@ def list_prompts(
     allow_nsfw: bool = False,
     limit: int = 50,
     offset: int = 0,
+    tags: Optional[list[str]] = None,
 ) -> list[dict[str, Any]]:
     init_db()
     limit = max(1, min(int(limit or 50), 200))
@@ -90,9 +91,14 @@ def list_prompts(
             "(title LIKE ? OR prompt_zh LIKE ? OR prompt_en LIKE ? OR negative_prompt LIKE ? OR tags LIKE ?)"
         )
         params.extend([like, like, like, like, like])
-    if tag.strip():
-        clauses.append("tags LIKE ?")
-        params.append(f'%"{tag.strip()}"%')
+    selected = [value.strip() for value in (tags or []) if value.strip()]
+    if not selected and tag.strip():
+        selected = [tag.strip()]
+    if selected:
+        clauses.append(
+            "(" + " OR ".join("tags LIKE ?" for _ in selected) + ")"
+        )
+        params.extend(f'%"{value}"%' for value in selected)
     if not allow_nsfw:
         clauses.append("nsfw_level = 0")
 
@@ -106,6 +112,31 @@ def list_prompts(
         ).fetchall()
 
     return [_row_to_dict(row) for row in rows]
+
+
+def list_tags() -> list[dict[str, Any]]:
+    """Return tag names with local prompt counts."""
+    init_db()
+    with _lock, _connect() as connection:
+        rows = connection.execute("SELECT tags FROM local_prompts").fetchall()
+
+    counts: dict[str, int] = {}
+    for row in rows:
+        try:
+            values = json.loads(row["tags"])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(values, list):
+            continue
+        for value in values:
+            name = str(value).strip()
+            if name:
+                counts[name] = counts.get(name, 0) + 1
+
+    return [
+        {"name": name, "count": count}
+        for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0].lower()))
+    ]
 
 
 def get_prompt(prompt_id: int) -> Optional[dict[str, Any]]:
