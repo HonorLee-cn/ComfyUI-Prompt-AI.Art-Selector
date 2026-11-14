@@ -18,7 +18,7 @@ from server import PromptServer  # type: ignore  # provided by ComfyUI
 from . import local_library
 from .images import list_directories, list_images, read_image, save_upload
 from .security import UnsafePathError
-from .storage import clear_api_key, get_api_key, load_settings, public_settings, save_api_key, save_settings
+from .storage import clear_api_key, get_api_key, load_settings, public_settings, save_api_key
 
 routes = PromptServer.instance.routes
 
@@ -133,10 +133,6 @@ async def update_settings(request: web.Request) -> web.Response:
         return _error("请求格式错误")
 
     try:
-        save_settings(
-            api_base=body.get("apiBase"),
-            web_base=body.get("webBase"),
-        )
         if body.get("clearApiKey"):
             clear_api_key()
         elif body.get("apiKey"):

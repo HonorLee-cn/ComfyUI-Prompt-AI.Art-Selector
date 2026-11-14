@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import stat
 import tempfile
 import unittest
@@ -12,7 +13,6 @@ class SettingsStorageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         storage.DATA_DIR = Path(self.temp.name)
-        storage.SETTINGS_PATH = Path(self.temp.name) / "settings.json"
         storage.KEY_PATH = Path(self.temp.name) / "api_key"
 
     def tearDown(self) -> None:
@@ -32,12 +32,18 @@ class SettingsStorageTests(unittest.TestCase):
         storage.clear_api_key()
         self.assertFalse(storage.public_settings()["hasApiKey"])
 
-    def test_settings_validation(self) -> None:
-        storage.save_settings(api_base="http://127.0.0.1:3000", web_base="http://127.0.0.1:5173")
-        loaded = storage.load_settings()
-        self.assertEqual(loaded["api_base"], "http://127.0.0.1:3000")
-        with self.assertRaises(ValueError):
-            storage.save_settings(api_base="file:///etc/passwd")
+    def test_endpoints_are_fixed(self) -> None:
+        legacy = Path(self.temp.name) / "settings.json"
+        legacy.write_text(
+            json.dumps(
+                {
+                    "api_base": "http://localhost:3100",
+                    "web_base": "http://localhost:5174",
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(storage.load_settings(), storage.DEFAULT_SETTINGS)
 
 
 if __name__ == "__main__":

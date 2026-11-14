@@ -3,6 +3,7 @@ import { app } from "../../scripts/app.js";
 const API = "/prompt_ai_art/api";
 const NODE_CLASS = "PromptAIArtSelector";
 const BRAND_ICON = new URL("./prompt-ai-icon.png", import.meta.url).href;
+const SITE_URL = "http://192.168.3.236:5174";
 
 const STRINGS = {
   zh: {
@@ -67,9 +68,6 @@ const STRINGS = {
     deleted: "已删除",
     confirmDelete: "确认删除这条本地词条？",
     settingsTitle: "Prompt-AI.ART 设置",
-    settingsDesc: "配置云端连接与 API Key 绑定",
-    apiBase: "API 地址",
-    webBase: "站点地址",
     apiKey: "API Key",
     keySaved: "已保存（留空保留）",
     noKey: "未绑定",
@@ -122,6 +120,8 @@ const STRINGS = {
     noPrompt: "没有提示词内容",
     localBadge: "本地",
     settingsHint: "设置会立即保存在本机，不会写入工作流。",
+    settingsDesc: "仅配置 API Key；服务地址由插件固定配置",
+    openSite: "打开网站",
     goSettings: "前往设置",
     viewMode: "显示方式",
     items: "条",
@@ -188,9 +188,6 @@ const STRINGS = {
     deleted: "Deleted",
     confirmDelete: "Delete this local prompt?",
     settingsTitle: "Prompt-AI.ART settings",
-    settingsDesc: "Configure the cloud connection and API key binding",
-    apiBase: "API base",
-    webBase: "Web base",
     apiKey: "API key",
     keySaved: "Saved (leave blank to keep)",
     noKey: "Not bound",
@@ -244,6 +241,8 @@ const STRINGS = {
     noPrompt: "No prompt text",
     localBadge: "Local",
     settingsHint: "Settings are stored on this machine, not in the workflow.",
+    settingsDesc: "Only the API key is configured here; service URLs are fixed in the plugin",
+    openSite: "Open website",
     goSettings: "Open settings",
     viewMode: "View",
     items: "items",
@@ -384,6 +383,29 @@ function externalUrl(value) {
   } catch {
     return "";
   }
+}
+
+let siteBase = SITE_URL;
+let siteBasePromise = null;
+
+function loadSiteBase() {
+  if (siteBasePromise) return siteBasePromise;
+  siteBasePromise = api("/settings")
+    .then((settings) => {
+      if (settings?.webBase) {
+        siteBase = String(settings.webBase).replace(/\/+$/, "");
+      }
+    })
+    .catch(() => {
+      // Keep the built-in fallback when the local proxy is unavailable.
+    });
+  return siteBasePromise;
+}
+
+function openSite() {
+  void loadSiteBase();
+  const url = externalUrl(siteBase) || SITE_URL;
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function createOverlay(title, extraClass = "") {
@@ -567,8 +589,6 @@ function createSettingsPanel(onChanged) {
   hint.textContent = t("settingsHint");
   boundRow.append(badge, hint);
 
-  const apiBase = input("");
-  const webBase = input("");
   const apiKey = input("", "password");
   apiKey.autocomplete = "new-password";
 
@@ -588,8 +608,6 @@ function createSettingsPanel(onChanged) {
     heading,
     description,
     boundRow,
-    field(t("apiBase"), apiBase),
-    field(t("webBase"), webBase),
     field(t("apiKey"), apiKey),
     actions,
     status,
@@ -597,42 +615,49 @@ function createSettingsPanel(onChanged) {
   );
   root.append(card);
 
+  let hasKey = false;
+  const updateActions = () => {
+    save.disabled = !apiKey.value.trim();
+    test.disabled = !hasKey;
+    unbind.disabled = !hasKey;
+  };
+  apiKey.addEventListener("input", updateActions);
+
   async function load() {
     try {
       const settings = await api("/settings");
-      apiBase.value = settings.apiBase;
-      webBase.value = settings.webBase;
+      hasKey = Boolean(settings.hasApiKey);
       apiKey.value = "";
-      apiKey.placeholder = settings.hasApiKey
+      apiKey.placeholder = hasKey
         ? `${t("keySaved")} ${settings.apiKeyMasked || ""}`
         : t("noKey");
-      badge.textContent = settings.hasApiKey
+      badge.textContent = hasKey
         ? `${t("bound")}${settings.apiKeyMasked ? ` · ${settings.apiKeyMasked}` : ""}`
         : t("noKey");
-      badge.className = `promptai-badge ${settings.hasApiKey ? "public" : "muted"}`;
-      unbind.disabled = !settings.hasApiKey;
+      badge.className = `promptai-badge ${hasKey ? "public" : "muted"}`;
+      updateActions();
     } catch (error) {
       setStatus(status, error.message, true);
     }
   }
 
   save.addEventListener("click", async () => {
+    const key = apiKey.value.trim();
+    if (!key) return;
     save.disabled = true;
     setStatus(status, t("loading"));
     try {
-      const payload = {
-        apiBase: apiBase.value.trim(),
-        webBase: webBase.value.trim(),
-      };
-      if (apiKey.value.trim()) payload.apiKey = apiKey.value.trim();
-      await api("/settings", { method: "POST", body: JSON.stringify(payload) });
+      await api("/settings", {
+        method: "POST",
+        body: JSON.stringify({ apiKey: key }),
+      });
       toast(t("settingsSaved"));
       await load();
       onChanged?.();
     } catch (error) {
       setStatus(status, error.message, true);
     } finally {
-      save.disabled = false;
+      updateActions();
     }
   });
 
@@ -645,7 +670,7 @@ function createSettingsPanel(onChanged) {
     } catch (error) {
       setStatus(status, error.message, true);
     } finally {
-      test.disabled = false;
+      updateActions();
     }
   });
 
@@ -664,10 +689,11 @@ function createSettingsPanel(onChanged) {
     } catch (error) {
       setStatus(status, error.message, true);
     } finally {
-      unbind.disabled = false;
+      updateActions();
     }
   });
 
+  updateActions();
   return { element: root, load };
 }
 
@@ -1099,6 +1125,23 @@ async function openLibraryModal(node, textareaElement) {
     button.addEventListener("click", () => setScope(key));
     tabs.append(button);
   }
+  const siteLink = document.createElement("a");
+  siteLink.className = "promptai-sidebar-site";
+  siteLink.href = externalUrl(siteBase) || SITE_URL;
+  siteLink.target = "_blank";
+  siteLink.rel = "noopener noreferrer";
+  siteLink.title = t("openSite");
+  const siteIcon = document.createElement("img");
+  siteIcon.src = BRAND_ICON;
+  siteIcon.alt = "";
+  const siteLabel = document.createElement("span");
+  siteLabel.className = "promptai-sidebar-site-label";
+  siteLabel.textContent = "PROMPT-AI.ART";
+  const siteArrow = document.createElement("span");
+  siteArrow.className = "promptai-sidebar-site-arrow";
+  siteArrow.textContent = "↗";
+  siteLink.append(siteIcon, siteLabel, siteArrow);
+
   const settingsTab = document.createElement("button");
   settingsTab.type = "button";
   settingsTab.className = "promptai-tab promptai-tab-settings";
@@ -1109,7 +1152,7 @@ async function openLibraryModal(node, textareaElement) {
   settingsText.textContent = t("settingsTab");
   settingsTab.append(settingsDot, settingsText);
   settingsTab.addEventListener("click", () => setScope("settings"));
-  tabs.append(settingsTab);
+  tabs.append(siteLink, settingsTab);
 
   search.addEventListener("input", () => {
     clearTimeout(timer);
@@ -1583,7 +1626,7 @@ function createTagPicker(initialTags = [], max = 10) {
 async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const settings = await api("/settings").catch(() => ({
     hasApiKey: false,
-    webBase: "http://localhost:5174",
+    webBase: SITE_URL,
   }));
   const { body, close } = createOverlay(
     t(localPrompt ? "localEdit" : "saveTitle"),
@@ -1642,7 +1685,7 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   noteText.textContent = t("anonymousHint");
   const bindButton = makeButton(t("bindKey"), "promptai-link");
   bindButton.addEventListener("click", () => {
-    const base = String(settings.webBase || "http://localhost:5174").replace(
+    const base = String(settings.webBase || SITE_URL).replace(
       /\/+$/,
       "",
     );
@@ -1959,6 +2002,12 @@ function setupNode(node) {
       null,
       () => void openSaveModal(node),
     );
+    const siteWidget = node.addWidget(
+      "button",
+      t("openSite"),
+      null,
+      () => openSite(),
+    );
     const clearWidget = node.addWidget("button", t("clear"), null, () => {
       proxy.value = "";
       node.setDirtyCanvas?.(true, true);
@@ -1967,6 +2016,7 @@ function setupNode(node) {
       for (const [widget, key] of [
         [libraryWidget, "libraryButton"],
         [saveWidget, "saveButton"],
+        [siteWidget, "openSite"],
         [clearWidget, "clear"],
       ]) {
         if (!widget) continue;
@@ -1994,13 +2044,21 @@ function setupNode(node) {
     "↓",
     "promptai-btn promptai-btn-ghost",
   );
+  const siteButton = iconButton(
+    "",
+    "",
+    "promptai-btn promptai-btn-ghost promptai-site",
+    BRAND_ICON,
+  );
+  siteButton.title = t("openSite");
+  siteButton.setAttribute("aria-label", t("openSite"));
   const clearButton = makeButton(
     "×",
     "promptai-btn promptai-btn-ghost promptai-clear",
   );
   clearButton.title = t("clear");
   clearButton.setAttribute("aria-label", t("clear"));
-  toolbar.append(selectButton, saveButton, clearButton);
+  toolbar.append(selectButton, saveButton, siteButton, clearButton);
 
   const refreshLocale = () => {
     for (const [button, key] of [
@@ -2010,6 +2068,8 @@ function setupNode(node) {
       const label = button.lastElementChild;
       if (label) label.textContent = t(key);
     }
+    siteButton.title = t("openSite");
+    siteButton.setAttribute("aria-label", t("openSite"));
     clearButton.title = t("clear");
     clearButton.setAttribute("aria-label", t("clear"));
   };
@@ -2046,6 +2106,7 @@ function setupNode(node) {
     () => void openLibraryModal(node, textareaElement),
   );
   saveButton.addEventListener("click", () => void openSaveModal(node));
+  siteButton.addEventListener("click", () => openSite());
   clearButton.addEventListener("click", () => {
     textareaElement.value = "";
     syncValue();
@@ -2069,6 +2130,8 @@ function setupNode(node) {
   const size = node.computeSize?.() || [420, 320];
   node.setSize?.([Math.max(size[0], 420), Math.max(size[1], 320)]);
 }
+
+void loadSiteBase();
 
 app.registerExtension({
   name: "PromptAIArt.Selector",
