@@ -949,7 +949,7 @@ async function openLibraryModal(node, textareaElement) {
       const tags = div("promptai-card-tags");
       for (const tag of prompt.tags.slice(0, 3)) {
         const chip = document.createElement("span");
-        chip.textContent = `#${tagText(tag)}`;
+        chip.textContent = `#${tagDisplay(tag)}`;
         tags.append(chip);
       }
       info.append(tags);
@@ -1270,7 +1270,7 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     const tags = div("promptai-detail-tags");
     for (const tag of prompt.tags) {
       const chip = document.createElement("span");
-      chip.textContent = `#${tagText(tag)}`;
+      chip.textContent = `#${tagDisplay(tag)}`;
       tags.append(chip);
     }
     scroll.append(tags);
