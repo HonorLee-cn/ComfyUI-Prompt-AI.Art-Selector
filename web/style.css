@@ -949,6 +949,7 @@
 }
 
 .promptai-card-info {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -997,17 +998,34 @@
 }
 
 .promptai-card-actions {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  padding-top: 2px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: inherit;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 160ms ease;
 }
 
+.promptai-card-actions .promptai-chip-action {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
 .promptai-card:hover .promptai-card-actions,
+.promptai-card:focus-visible .promptai-card-actions,
 .promptai-card:focus-within .promptai-card-actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .promptai-empty {
