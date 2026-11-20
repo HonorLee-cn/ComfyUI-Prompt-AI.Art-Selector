@@ -4,6 +4,7 @@ const API = "/prompt_ai_art/api";
 const NODE_CLASS = "PromptAIArtSelector";
 const BRAND_ICON = new URL("./prompt-ai-icon.png", import.meta.url).href;
 const SITE_URL = "http://192.168.3.236:5174";
+const NEGATIVE_PROMPT_ENABLED = false;
 
 const STRINGS = {
   zh: {
@@ -1306,7 +1307,7 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
 
   addSection(t("promptZh"), prompt.promptZh || "");
   addSection(t("promptEn"), prompt.promptEn || "");
-  addSection(t("negative"), prompt.negativePrompt || "");
+  if (NEGATIVE_PROMPT_ENABLED) addSection(t("negative"), prompt.negativePrompt || "");
 
   const text = promptBody(prompt);
   const overwrite = makeButton(t("overwriteWrite"), "promptai-primary");
