@@ -442,8 +442,17 @@ function createOverlay(title, extraClass = "") {
   };
   overlayStack.push(close);
   closeButton.addEventListener("click", close);
+  let backdropPressed = false;
   overlay.addEventListener("mousedown", (event) => {
-    if (event.target === overlay) close();
+    backdropPressed = event.target === overlay;
+  });
+  overlay.addEventListener("mouseup", (event) => {
+    const shouldClose = backdropPressed && event.target === overlay;
+    backdropPressed = false;
+    if (shouldClose) close();
+  });
+  overlay.addEventListener("mouseleave", () => {
+    backdropPressed = false;
   });
   document.addEventListener("keydown", onKey);
 
