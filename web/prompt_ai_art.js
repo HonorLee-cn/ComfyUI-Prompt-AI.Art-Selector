@@ -77,12 +77,10 @@ const STRINGS = {
     keySaved: "已保存（留空保留）",
     noKey: "未绑定",
     bound: "已绑定",
-    test: "测试连接",
     saveSettings: "保存设置",
     unbind: "解除绑定",
     confirmUnbind: "确认解除与当前 API Key 的绑定？本地词库不会受影响。",
     unbound: "已解除绑定",
-    connected: "连接成功",
     keyNotice: "Key 保存在 ComfyUI 主机文件中（权限 0600），前端 JS 不会读取。",
     imagesTitle: "选择图片",
     upload: "上传",
@@ -206,12 +204,10 @@ const STRINGS = {
     keySaved: "Saved (leave blank to keep)",
     noKey: "Not bound",
     bound: "Bound",
-    test: "Test connection",
     saveSettings: "Save settings",
     unbind: "Unbind",
     confirmUnbind: "Unbind the current API key? The local library is not affected.",
     unbound: "Unbound",
-    connected: "Connected",
     keyNotice:
       "The key is stored in a 0600 file on the ComfyUI host; frontend JS never reads it.",
     imagesTitle: "Choose image",
@@ -675,9 +671,8 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
   status.className = "promptai-status";
   const actions = div("promptai-actions");
   const save = makeButton(t("saveSettings"), "promptai-primary");
-  const test = makeButton(t("test"), "promptai-secondary");
   const unbind = makeButton(t("unbind"), "promptai-danger");
-  actions.append(save, test, unbind);
+  actions.append(save, unbind);
 
   const notice = document.createElement("p");
   notice.className = "promptai-muted promptai-notice";
@@ -699,7 +694,6 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
   let hasKey = false;
   const updateActions = () => {
     save.disabled = !apiKey.value.trim();
-    test.disabled = !hasKey;
     unbind.disabled = !hasKey;
   };
   apiKey.addEventListener("input", updateActions);
@@ -735,19 +729,6 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
       toast(t("settingsSaved"));
       await load();
       onChanged?.();
-    } catch (error) {
-      setStatus(status, error.message, true);
-    } finally {
-      updateActions();
-    }
-  });
-
-  test.addEventListener("click", async () => {
-    test.disabled = true;
-    setStatus(status, t("loading"));
-    try {
-      const result = await api("/settings/test", { method: "POST" });
-      setStatus(status, `${t("connected")} @${result.user?.username || "?"}`);
     } catch (error) {
       setStatus(status, error.message, true);
     } finally {
