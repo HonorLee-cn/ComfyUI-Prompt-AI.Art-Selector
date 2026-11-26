@@ -706,8 +706,9 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
       apiKey.placeholder = hasKey
         ? `${t("keySaved")} ${settings.apiKeyMasked || ""}`
         : t("noKey");
+      const boundUser = settings.user?.nickname || settings.user?.username || "";
       badge.textContent = hasKey
-        ? `${t("bound")}${settings.apiKeyMasked ? ` · ${settings.apiKeyMasked}` : ""}`
+        ? `${t("bound")}${boundUser ? ` ${boundUser}` : ""}`
         : t("noKey");
       badge.className = `promptai-badge ${hasKey ? "public" : "muted"}`;
       setStatus(status, "");

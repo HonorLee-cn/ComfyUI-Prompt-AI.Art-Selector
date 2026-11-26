@@ -140,7 +140,14 @@ def _map_cloud_prompt(api_base: str, prompt: dict[str, Any], with_scope: bool) -
 
 @routes.get("/prompt_ai_art/api/settings")
 async def get_settings(_request: web.Request) -> web.Response:
-    return web.json_response(public_settings())
+    payload = public_settings()
+    if payload.get("hasApiKey"):
+        try:
+            me = await _cloud_json("GET", "/auth/me")
+            payload["user"] = me.get("user")
+        except Exception:
+            payload["user"] = None
+    return web.json_response(payload)
 
 
 @routes.post("/prompt_ai_art/api/settings")
