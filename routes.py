@@ -71,6 +71,24 @@ async def _cloud_json(
             return payload
 
 
+async def _validate_api_key(key: str) -> None:
+    """Reject invalid/revoked keys before persisting them."""
+    timeout = aiohttp.ClientTimeout(total=15)
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.get(f"{_api_base()}/auth/me", headers=headers) as response:
+            payload = await response.json(content_type=None)
+            if response.status in (401, 403):
+                raise PermissionError("API Key 无效、已失效或账号不可用")
+            if response.status >= 400:
+                message = "验证 API Key 失败"
+                if isinstance(payload, dict):
+                    message = payload.get("error", {}).get("message") or message
+                raise RuntimeError(f"{message}（HTTP {response.status}）")
+            if not isinstance(payload, dict) or not payload.get("user"):
+                raise RuntimeError("API 返回了无效的用户信息")
+
+
 def _absolute_media(api_base: str, prompt: dict[str, Any]) -> dict[str, Any]:
     media_items = []
     for item in prompt.get("media") or []:
@@ -136,9 +154,17 @@ async def update_settings(request: web.Request) -> web.Response:
         if body.get("clearApiKey"):
             clear_api_key()
         elif body.get("apiKey"):
-            save_api_key(str(body["apiKey"]))
+            key = str(body["apiKey"]).strip()
+            if not key:
+                return _error("API Key 不能为空")
+            await _validate_api_key(key)
+            save_api_key(key)
+    except PermissionError as error:
+        return _error(str(error), 401)
     except (ValueError, OSError) as error:
         return _error(str(error))
+    except Exception as error:
+        return _error(str(error), 502)
 
     return web.json_response(public_settings())
 
