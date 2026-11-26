@@ -269,6 +269,21 @@ async def local_delete(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+
+
+@routes.get("/prompt_ai_art/api/cloud/user/{username}")
+async def cloud_user(request: web.Request) -> web.Response:
+    username = request.match_info["username"]
+    try:
+        payload = await _cloud_json(
+            "GET",
+            f"/users/{quote(username, safe='')}",
+            require_key=False,
+        )
+    except Exception as error:
+        return _error(str(error), 502)
+    return web.json_response(payload)
+
 @routes.get("/prompt_ai_art/api/cloud/prompts")
 async def cloud_list(request: web.Request) -> web.Response:
     scope = request.query.get("scope", "public")

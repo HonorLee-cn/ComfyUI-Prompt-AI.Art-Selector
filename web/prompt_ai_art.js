@@ -745,21 +745,22 @@ async function openLibraryModal(node, textareaElement) {
 
   const headingRow = div("promptai-library-heading");
   const titleWrap = div("promptai-library-title");
+  const titleLine = div("promptai-library-title-line");
+  const authorBack = makeButton("←", "promptai-link promptai-author-back");
+  authorBack.type = "button";
+  authorBack.title = t("backToShared");
+  authorBack.style.display = "none";
   const scopeTitle = document.createElement("h2");
+  const authorCount = document.createElement("span");
+  authorCount.className = "promptai-author-count";
+  authorCount.style.display = "none";
+  titleLine.append(authorBack, scopeTitle, authorCount);
   const scopeDescription = document.createElement("p");
   scopeDescription.className = "promptai-muted";
-  titleWrap.append(scopeTitle, scopeDescription);
+  titleWrap.append(titleLine, scopeDescription);
   const count = document.createElement("span");
   count.className = "promptai-count";
   headingRow.append(titleWrap, count);
-
-  const authorBar = div("promptai-author-filter");
-  const authorBack = makeButton(`← ${t("backToShared")}`, "promptai-link");
-  authorBack.type = "button";
-  const authorFilterLabel = document.createElement("span");
-  authorFilterLabel.className = "promptai-author-filter-label";
-  authorBar.append(authorBack, authorFilterLabel);
-  authorBar.style.display = "none";
 
   const searchRow = div("promptai-search-row");
   const search = input("");
@@ -771,10 +772,8 @@ async function openLibraryModal(node, textareaElement) {
   const masonryButton = makeButton("☷", "promptai-view-button");
   masonryButton.title = t("masonry");
   viewToggle.append(gridButton, masonryButton);
-  searchRow.append(search, viewToggle);
 
   const tagBar = div("promptai-tag-bar");
-  const filterRow = div("promptai-filter-row");
   const nsfwLabel = document.createElement("label");
   nsfwLabel.className = "promptai-check";
   const nsfwCheck = document.createElement("input");
@@ -782,6 +781,7 @@ async function openLibraryModal(node, textareaElement) {
   const nsfwText = document.createElement("span");
   nsfwText.textContent = t("showNsfw");
   nsfwLabel.append(nsfwCheck, nsfwText);
+  searchRow.append(search, viewToggle, nsfwLabel);
 
   const status = document.createElement("p");
   status.className = "promptai-status";
@@ -791,14 +791,11 @@ async function openLibraryModal(node, textareaElement) {
 
   libraryView.append(
     headingRow,
-    authorBar,
     searchRow,
     tagBar,
-    filterRow,
     status,
     list,
   );
-  filterRow.append(nsfwLabel);
 
   const settingsPanel = createSettingsPanel(() => {
     if (scope !== "settings") void load();
@@ -850,7 +847,10 @@ async function openLibraryModal(node, textareaElement) {
   function setScope(next) {
     scope = next;
     authorFilter = null;
-    authorBar.style.display = "none";
+    authorBack.style.display = "none";
+    authorCount.style.display = "none";
+    count.style.display = "";
+    scopeDescription.hidden = false;
     for (const child of tabs.children) {
       child.classList.toggle("active", child.dataset.scope === next);
     }
@@ -874,6 +874,21 @@ async function openLibraryModal(node, textareaElement) {
     void load();
   }
 
+  async function loadAuthorProfile(username) {
+    try {
+      const payload = await api(`/cloud/user/${encodeURIComponent(username)}`);
+      if (authorFilter?.username !== username) return;
+      const user = payload.user || payload;
+      const bio = (user.bio || "").trim();
+      scopeDescription.textContent = bio;
+      scopeDescription.hidden = !bio;
+      const publicCount = Number(user.publicPromptCount || 0);
+      authorCount.textContent = `${publicCount} ${t("items")}`;
+    } catch {
+      /* profile metadata is optional */
+    }
+  }
+
   function setAuthorFilter(username, label) {
     if (!username) return;
     authorFilter = { username, label: label || username };
@@ -884,14 +899,18 @@ async function openLibraryModal(node, textareaElement) {
     libraryView.style.display = "flex";
     settingsView.style.display = "none";
     scopeTitle.textContent = authorFilter.label;
-    scopeDescription.textContent = t("authorPrompts");
-    authorFilterLabel.textContent = `${t("curator")} · ${authorFilter.label}`;
-    authorBar.style.display = "flex";
-    search.value = "";
+    authorCount.textContent = "";
+    authorCount.style.display = "inline-flex";
+    authorBack.style.display = "inline-flex";
+    count.style.display = "none";
+    scopeDescription.textContent = "";
+    scopeDescription.hidden = true;
     nsfwLabel.style.display = "none";
+    search.value = "";
     selectedTags.clear();
     renderTagBar();
     void load();
+    void loadAuthorProfile(username);
   }
 
   authorBack.addEventListener("click", () => setScope("shared"));
