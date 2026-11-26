@@ -340,6 +340,41 @@
   color: #e5e5e5;
 }
 
+.promptai-modal-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #d4d4d4;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.promptai-modal-site:hover {
+  color: #fff;
+}
+
+.promptai-modal-site img {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.promptai-modal-site-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.promptai-modal-site-arrow {
+  flex: 0 0 auto;
+  color: #737373;
+  font-size: 11px;
+}
+
 .promptai-modal-body {
   padding: 16px;
   overflow: auto;
@@ -536,7 +571,7 @@
 }
 
 .promptai-tab-settings {
-  margin-top: 0;
+  margin-top: auto;
   border-top: 0;
   border-radius: 0 0 10px 10px;
   padding-top: 9px;
@@ -1612,6 +1647,11 @@
 }
 
 @media (max-width: 560px) {
+  .promptai-modal-site-label,
+  .promptai-modal-site-arrow {
+    display: none;
+  }
+
   .promptai-library-sidebar {
     width: 64px;
     align-items: center;

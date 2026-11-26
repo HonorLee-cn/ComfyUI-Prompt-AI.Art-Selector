@@ -708,7 +708,8 @@ function createSettingsPanel(onChanged) {
 }
 
 async function openLibraryModal(node, textareaElement) {
-  const { body, close } = createOverlay(t("library"), "promptai-overlay-library");
+  const { body, close, header, heading } = createOverlay(t("library"), "promptai-overlay-library");
+  heading.remove();
   body.classList.add("promptai-library-body");
 
   const shell = div("promptai-library");
@@ -1136,7 +1137,7 @@ async function openLibraryModal(node, textareaElement) {
     tabs.append(button);
   }
   const siteLink = document.createElement("a");
-  siteLink.className = "promptai-sidebar-site";
+  siteLink.className = "promptai-modal-site";
   siteLink.href = externalUrl(siteBase) || SITE_URL;
   siteLink.target = "_blank";
   siteLink.rel = "noopener noreferrer";
@@ -1145,12 +1146,13 @@ async function openLibraryModal(node, textareaElement) {
   siteIcon.src = BRAND_ICON;
   siteIcon.alt = "";
   const siteLabel = document.createElement("span");
-  siteLabel.className = "promptai-sidebar-site-label";
+  siteLabel.className = "promptai-modal-site-label";
   siteLabel.textContent = "PROMPT-AI.ART";
   const siteArrow = document.createElement("span");
-  siteArrow.className = "promptai-sidebar-site-arrow";
+  siteArrow.className = "promptai-modal-site-arrow";
   siteArrow.textContent = "↗";
   siteLink.append(siteIcon, siteLabel, siteArrow);
+  header.prepend(siteLink);
 
   const settingsTab = document.createElement("button");
   settingsTab.type = "button";
@@ -1162,7 +1164,7 @@ async function openLibraryModal(node, textareaElement) {
   settingsText.textContent = t("settingsTab");
   settingsTab.append(settingsDot, settingsText);
   settingsTab.addEventListener("click", () => setScope("settings"));
-  tabs.append(siteLink, settingsTab);
+  tabs.append(settingsTab);
 
   search.addEventListener("input", () => {
     clearTimeout(timer);
