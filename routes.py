@@ -297,6 +297,8 @@ async def cloud_list(request: web.Request) -> web.Response:
         params["tags"] = request.query["tags"]
     if request.query.get("cursor"):
         params["cursor"] = request.query["cursor"]
+    if request.query.get("nsfw") in ("0", "1"):
+        params["nsfw"] = request.query["nsfw"]
     author = request.query.get("author")
 
     if scope == "mine":

@@ -845,7 +845,7 @@ async function openLibraryModal(node, textareaElement) {
     },
     (visible) => {
       nsfwVisible = visible;
-      if (scope === "local") void load();
+      if (scope !== "settings") void load();
     },
   );
   settingsView.append(settingsPanel.element);
@@ -1172,7 +1172,11 @@ async function openLibraryModal(node, textareaElement) {
           .join(","),
       );
     }
-    if (scope === "local" && nsfwVisible) query.set("nsfw", "true");
+    if (scope === "local") {
+      if (nsfwVisible) query.set("nsfw", "true");
+    } else {
+      query.set("nsfw", nsfwVisible ? "1" : "0");
+    }
     if (scope === "shared" && authorFilter)
       query.set("author", authorFilter.username);
     if (scope !== "local")
