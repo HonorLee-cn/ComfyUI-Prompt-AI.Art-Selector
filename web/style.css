@@ -2379,3 +2379,7 @@
 .promptai-nsfw-option.on.active:hover {
   background: #991b1b;
 }
+
+.promptai-settings-group .promptai-status:empty {
+  display: none;
+}

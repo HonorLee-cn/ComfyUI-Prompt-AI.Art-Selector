@@ -710,6 +710,7 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
         ? `${t("bound")}${settings.apiKeyMasked ? ` · ${settings.apiKeyMasked}` : ""}`
         : t("noKey");
       badge.className = `promptai-badge ${hasKey ? "public" : "muted"}`;
+      setStatus(status, "");
       updateActions();
     } catch (error) {
       setStatus(status, error.message, true);
