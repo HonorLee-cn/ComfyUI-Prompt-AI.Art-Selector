@@ -44,6 +44,7 @@ const STRINGS = {
     error: "加载失败",
     close: "关闭",
     showNsfw: "显示 NSFW",
+    nsfwSettingHint: "仅影响本地词库列表；开启后显示 NSFW 内容。",
     saveTitle: "保存提示词",
     title: "标题",
     promptZh: "中文提示词",
@@ -52,6 +53,9 @@ const STRINGS = {
     tags: "标签（逗号分隔）",
     tagsLabel: "标签",
     promptLabel: "提示词",
+    promptLanguage: "提示词语言",
+    languageZh: "中文",
+    languageEn: "English",
     promptPlaceholder: "输入提示词…",
     nsfw: "NSFW 等级",
     nsfwSfw: "安全",
@@ -169,6 +173,7 @@ const STRINGS = {
     error: "Failed to load",
     close: "Close",
     showNsfw: "Show NSFW",
+    nsfwSettingHint: "Only affects the local library; enables NSFW items.",
     saveTitle: "Save prompt",
     title: "Title",
     promptZh: "Chinese prompt",
@@ -177,6 +182,9 @@ const STRINGS = {
     tags: "Tags (comma separated)",
     tagsLabel: "Tags",
     promptLabel: "Prompt",
+    promptLanguage: "Prompt language",
+    languageZh: "中文",
+    languageEn: "English",
     promptPlaceholder: "Enter a prompt…",
     nsfw: "NSFW level",
     nsfwSfw: "SFW",
@@ -340,6 +348,22 @@ async function api(path, options = {}) {
 
 function imageUrl(path, thumb = true) {
   return `${API}/image?path=${encodeURIComponent(path)}${thumb ? "&thumb=1" : ""}`;
+}
+
+function readNsfwPreference() {
+  try {
+    return localStorage.getItem("promptai.comfy.nsfw") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function saveNsfwPreference(value) {
+  try {
+    localStorage.setItem("promptai.comfy.nsfw", value ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
 }
 
 function setStatus(label, text, isError = false) {
@@ -545,12 +569,12 @@ function promptBody(prompt) {
   return (LOCALE === "zh" ? zh || en : en || zh).trim();
 }
 
-function promptPreview(prompt) {
+function promptPreview(prompt, full = false) {
   const media = prompt.media?.[0];
   const variants = media?.variants || {};
   return (
     prompt.preview ||
-    (prompt.previewPath ? imageUrl(prompt.previewPath) : null) ||
+    (prompt.previewPath ? imageUrl(prompt.previewPath, !full) : null) ||
     variants.m ||
     variants.s ||
     media?.url ||
@@ -595,7 +619,7 @@ function insertText(node, text, textareaElement, mode = "overwrite") {
   node.setDirtyCanvas?.(true, true);
 }
 
-function createSettingsPanel(onChanged) {
+function createSettingsPanel(onChanged, onNsfwChange = null) {
   const root = div("promptai-settings");
   const card = div("promptai-settings-card");
   const heading = document.createElement("h2");
@@ -610,6 +634,27 @@ function createSettingsPanel(onChanged) {
   const hint = document.createElement("span");
   hint.textContent = t("settingsHint");
   boundRow.append(badge, hint);
+
+  const nsfwRow = div("promptai-setting-switch");
+  const nsfwCopy = div("promptai-setting-switch-copy");
+  const nsfwTitle = document.createElement("strong");
+  nsfwTitle.textContent = t("showNsfw");
+  const nsfwHint = document.createElement("small");
+  nsfwHint.textContent = t("nsfwSettingHint");
+  nsfwCopy.append(nsfwTitle, nsfwHint);
+  const nsfwToggle = document.createElement("label");
+  nsfwToggle.className = "promptai-switch";
+  const nsfwInput = document.createElement("input");
+  nsfwInput.type = "checkbox";
+  nsfwInput.checked = readNsfwPreference();
+  const nsfwTrack = document.createElement("span");
+  nsfwTrack.className = "promptai-switch-track";
+  nsfwToggle.append(nsfwInput, nsfwTrack);
+  nsfwRow.append(nsfwCopy, nsfwToggle);
+  nsfwInput.addEventListener("change", () => {
+    saveNsfwPreference(nsfwInput.checked);
+    onNsfwChange?.(nsfwInput.checked);
+  });
 
   const apiKey = input("", "password");
   apiKey.autocomplete = "new-password";
@@ -630,6 +675,7 @@ function createSettingsPanel(onChanged) {
     heading,
     description,
     boundRow,
+    nsfwRow,
     field(t("apiKey"), apiKey),
     actions,
     status,
@@ -774,14 +820,7 @@ async function openLibraryModal(node, textareaElement) {
   viewToggle.append(gridButton, masonryButton);
 
   const tagBar = div("promptai-tag-bar");
-  const nsfwLabel = document.createElement("label");
-  nsfwLabel.className = "promptai-check";
-  const nsfwCheck = document.createElement("input");
-  nsfwCheck.type = "checkbox";
-  const nsfwText = document.createElement("span");
-  nsfwText.textContent = t("showNsfw");
-  nsfwLabel.append(nsfwCheck, nsfwText);
-  searchRow.append(search, viewToggle, nsfwLabel);
+  searchRow.append(search, viewToggle);
 
   const status = document.createElement("p");
   status.className = "promptai-status";
@@ -797,10 +836,17 @@ async function openLibraryModal(node, textareaElement) {
     list,
   );
 
-  const settingsPanel = createSettingsPanel(() => {
-    if (scope !== "settings") void load();
-    void loadTags();
-  });
+  let nsfwVisible = readNsfwPreference();
+  const settingsPanel = createSettingsPanel(
+    () => {
+      if (scope !== "settings") void load();
+      void loadTags();
+    },
+    (visible) => {
+      nsfwVisible = visible;
+      if (scope === "local") void load();
+    },
+  );
   settingsView.append(settingsPanel.element);
 
   shell.append(sidebar, content);
@@ -868,7 +914,6 @@ async function openLibraryModal(node, textareaElement) {
     }[next];
     scopeTitle.textContent = meta[0];
     scopeDescription.textContent = meta[1];
-    nsfwLabel.style.display = next === "local" ? "flex" : "none";
     selectedTags.clear();
     renderTagBar();
     void load();
@@ -905,7 +950,6 @@ async function openLibraryModal(node, textareaElement) {
     count.style.display = "none";
     scopeDescription.textContent = "";
     scopeDescription.hidden = true;
-    nsfwLabel.style.display = "none";
     search.value = "";
     selectedTags.clear();
     renderTagBar();
@@ -1127,7 +1171,7 @@ async function openLibraryModal(node, textareaElement) {
           .join(","),
       );
     }
-    if (scope === "local" && nsfwCheck.checked) query.set("nsfw", "true");
+    if (scope === "local" && nsfwVisible) query.set("nsfw", "true");
     if (scope === "shared" && authorFilter)
       query.set("author", authorFilter.username);
     if (scope !== "local")
@@ -1238,7 +1282,6 @@ async function openLibraryModal(node, textareaElement) {
     clearTimeout(timer);
     timer = setTimeout(() => void load(), 300);
   });
-  nsfwCheck.addEventListener("change", () => void load());
   gridButton.addEventListener("click", () => setView("grid"));
   masonryButton.addEventListener("click", () => setView("masonry"));
   setView(viewMode);
@@ -1260,7 +1303,7 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   const scroll = div("promptai-detail-scroll");
   const actions = div("promptai-detail-actions");
 
-  const preview = promptPreview(prompt);
+  const preview = promptPreview(prompt, true);
   let mainImage = null;
   if (preview) {
     mainImage = document.createElement("img");
@@ -1387,16 +1430,7 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     const head = div("promptai-detail-section-head");
     const label = document.createElement("span");
     label.textContent = labelText;
-    const copy = makeButton(t("copy"), "promptai-copy");
-    copy.addEventListener("click", async () => {
-      const ok = await copyText(value);
-      if (!ok) return;
-      copy.textContent = t("copied");
-      setTimeout(() => {
-        copy.textContent = t("copy");
-      }, 1400);
-    });
-    head.append(label, copy);
+    head.append(label);
     const contentBox = div("promptai-prompt-box");
     contentBox.textContent = value;
     section.append(head, contentBox);
@@ -1414,10 +1448,12 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   const promptHead = div("promptai-detail-section-head");
   const promptLabel = document.createElement("span");
   promptLabel.textContent = t("promptText");
-  const promptCopy = makeButton(t("copy"), "promptai-copy");
-  promptHead.append(promptLabel, promptCopy);
+  promptHead.append(promptLabel);
   const promptTabs = div("promptai-detail-tabs");
   const promptBox = div("promptai-prompt-box");
+  const promptWrap = div("promptai-detail-prompt-wrap");
+  const promptCopy = makeButton("⧉ Copy +", "promptai-copy promptai-copy-float");
+  promptCopy.title = t("copy");
   const promptTabButtons = new Map();
   const renderPromptTabs = () => {
     promptTabs.innerHTML = "";
@@ -1447,10 +1483,11 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     if (!ok) return;
     promptCopy.textContent = t("copied");
     setTimeout(() => {
-      promptCopy.textContent = t("copy");
+      promptCopy.textContent = "⧉ Copy +";
     }, 1400);
   });
-  promptSection.append(promptHead, promptTabs, promptBox);
+  promptWrap.append(promptBox, promptCopy);
+  promptSection.append(promptHead, promptTabs, promptWrap);
   scroll.append(promptSection);
   grownSection = true;
   if (NEGATIVE_PROMPT_ENABLED) addSection(t("negative"), prompt.negativePrompt || "");
@@ -1780,15 +1817,40 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   );
   body.classList.add("promptai-save-body");
   const currentText = node.__promptAiTextarea?.value || "";
-  const promptText =
-    (LOCALE === "zh" ? localPrompt?.promptZh : localPrompt?.promptEn) ||
-    localPrompt?.promptZh ||
-    localPrompt?.promptEn ||
-    currentText;
+  const initialLang = localPrompt
+    ? LOCALE === "zh"
+      ? localPrompt.promptZh
+        ? "zh"
+        : "en"
+      : localPrompt.promptEn
+        ? "en"
+        : "zh"
+    : LOCALE;
+  const drafts = {
+    zh:
+      localPrompt?.promptZh ||
+      (initialLang === "zh" ? currentText : ""),
+    en:
+      localPrompt?.promptEn ||
+      (initialLang === "en" ? currentText : ""),
+  };
+  let currentPromptLang = initialLang;
 
   const title = input(localPrompt?.title || "");
-  const prompt = textarea(promptText, 5);
+  const prompt = textarea(drafts[initialLang] || "", 5);
   prompt.placeholder = t("promptPlaceholder");
+  const promptLang = createSegmented(
+    [
+      { value: "zh", label: t("languageZh") },
+      { value: "en", label: t("languageEn") },
+    ],
+    initialLang,
+    (next) => {
+      drafts[currentPromptLang] = prompt.value;
+      currentPromptLang = next;
+      prompt.value = drafts[next] || "";
+    },
+  );
   const tagPicker = createTagPicker(
     (localPrompt?.tags || []).map((tag) => tagText(tag)),
   );
@@ -1860,10 +1922,11 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
 
   function collect() {
     const text = prompt.value.trim();
+    const lang = promptLang.getValue();
     return {
       title: title.value.trim(),
-      promptZh: LOCALE === "zh" ? text : "",
-      promptEn: LOCALE === "zh" ? "" : text,
+      promptZh: lang === "zh" ? text : "",
+      promptEn: lang === "en" ? text : "",
       negativePrompt: localPrompt?.negativePrompt || "",
       tags: tagPicker.getTags(),
       nsfwLevel: Number(nsfw.getValue()),
@@ -1936,9 +1999,17 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const grid = div("promptai-form-grid promptai-save-grid");
   const previewField = field(t("preview"), preview);
   previewField.append(pickImage);
+  const promptField = div("promptai-field promptai-prompt-field");
+  const promptFieldLabel = document.createElement("span");
+  promptFieldLabel.textContent = t("promptLabel");
+  const promptLanguageRow = div("promptai-prompt-language");
+  const promptLanguageLabel = document.createElement("span");
+  promptLanguageLabel.textContent = t("promptLanguage");
+  promptLanguageRow.append(promptLanguageLabel, promptLang.element);
+  promptField.append(promptFieldLabel, promptLanguageRow, prompt);
   grid.append(
     field(t("title"), title),
-    field(t("promptLabel"), prompt),
+    promptField,
     field(t("tagsLabel"), tagPicker.element),
     field(t("nsfw"), nsfw.element),
     field(t("target"), target.element),
