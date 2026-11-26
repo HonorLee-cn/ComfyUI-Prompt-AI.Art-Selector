@@ -671,16 +671,17 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
   notice.className = "promptai-muted promptai-notice";
   notice.textContent = t("keyNotice");
 
-  card.append(
-    heading,
-    description,
+  const nsfwGroup = div("promptai-settings-group");
+  nsfwGroup.append(nsfwRow);
+  const apiGroup = div("promptai-settings-group");
+  apiGroup.append(
     boundRow,
-    nsfwRow,
     field(t("apiKey"), apiKey),
     actions,
     status,
     notice,
   );
+  card.append(heading, description, nsfwGroup, apiGroup);
   root.append(card);
 
   let hasKey = false;
