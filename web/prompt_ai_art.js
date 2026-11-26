@@ -657,7 +657,7 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
     nsfwOn.setAttribute("aria-pressed", String(visible));
   }
 
-  function setNsfwVisible(visible: boolean) {
+  function setNsfwVisible(visible) {
     saveNsfwPreference(visible);
     renderNsfwChoice();
     onNsfwChange?.(visible);
