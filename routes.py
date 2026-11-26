@@ -18,6 +18,7 @@ from server import PromptServer  # type: ignore  # provided by ComfyUI
 from . import local_library
 from .images import list_directories, list_images, read_image, save_upload
 from .security import UnsafePathError
+from .config import CLOUD_API_TIMEOUT_SECONDS, CLOUD_TEST_TIMEOUT_SECONDS
 from .storage import clear_api_key, get_api_key, load_settings, public_settings, save_api_key
 
 routes = PromptServer.instance.routes
@@ -52,7 +53,7 @@ async def _cloud_json(
         if require_key or get_api_key()
         else {"Accept": "application/json"}
     )
-    timeout = aiohttp.ClientTimeout(total=25)
+    timeout = aiohttp.ClientTimeout(total=CLOUD_API_TIMEOUT_SECONDS)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         async with session.request(
             method,
@@ -73,7 +74,7 @@ async def _cloud_json(
 
 async def _validate_api_key(key: str) -> None:
     """Reject invalid/revoked keys before persisting them."""
-    timeout = aiohttp.ClientTimeout(total=15)
+    timeout = aiohttp.ClientTimeout(total=CLOUD_TEST_TIMEOUT_SECONDS)
     headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
     async with aiohttp.ClientSession(timeout=timeout) as session:
         async with session.get(f"{_api_base()}/auth/me", headers=headers) as response:

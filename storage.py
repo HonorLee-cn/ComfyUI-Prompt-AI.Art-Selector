@@ -7,11 +7,14 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urlparse
 
+try:
+    from .config import DEFAULT_API_BASE, DEFAULT_WEB_BASE
+except ImportError:  # direct import in unit tests
+    from config import DEFAULT_API_BASE, DEFAULT_WEB_BASE
+
 DATA_DIR = Path(os.environ.get("PROMPT_AI_ART_DATA_DIR", str(Path(__file__).resolve().parent / "data")))
 KEY_PATH = DATA_DIR / "api_key"
 
-DEFAULT_API_BASE = "http://192.168.3.236:3100"
-DEFAULT_WEB_BASE = "http://192.168.3.236:5174"
 
 
 def _ensure_dir() -> None:
