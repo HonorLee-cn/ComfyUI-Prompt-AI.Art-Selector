@@ -112,6 +112,11 @@ const STRINGS = {
     imageEmpty: "没有找到图片",
     detailTitle: "提示词详情",
     author: "作者",
+    curator: "收录者",
+    authorWebsite: "收录者网站",
+    authorPrompts: "收录者提示词",
+    backToShared: "返回共享词库",
+    promptText: "提示词",
     copy: "复制",
     copied: "已复制",
     overwriteWrite: "覆盖写入",
@@ -233,6 +238,11 @@ const STRINGS = {
     imageEmpty: "No images found",
     detailTitle: "Prompt details",
     author: "Author",
+    curator: "Curator",
+    authorWebsite: "Curator site",
+    authorPrompts: "Curator prompts",
+    backToShared: "Back to shared library",
+    promptText: "Prompt",
     copy: "Copy",
     copied: "Copied",
     overwriteWrite: "Overwrite",
@@ -530,7 +540,9 @@ function promptSummary(prompt, length = 120) {
 }
 
 function promptBody(prompt) {
-  return (prompt.promptEn || prompt.promptZh || "").trim();
+  const zh = (prompt.promptZh || "").trim();
+  const en = (prompt.promptEn || "").trim();
+  return (LOCALE === "zh" ? zh || en : en || zh).trim();
 }
 
 function promptPreview(prompt) {
@@ -741,6 +753,14 @@ async function openLibraryModal(node, textareaElement) {
   count.className = "promptai-count";
   headingRow.append(titleWrap, count);
 
+  const authorBar = div("promptai-author-filter");
+  const authorBack = makeButton(`← ${t("backToShared")}`, "promptai-link");
+  authorBack.type = "button";
+  const authorFilterLabel = document.createElement("span");
+  authorFilterLabel.className = "promptai-author-filter-label";
+  authorBar.append(authorBack, authorFilterLabel);
+  authorBar.style.display = "none";
+
   const searchRow = div("promptai-search-row");
   const search = input("");
   search.placeholder = t("search");
@@ -771,6 +791,7 @@ async function openLibraryModal(node, textareaElement) {
 
   libraryView.append(
     headingRow,
+    authorBar,
     searchRow,
     tagBar,
     filterRow,
@@ -796,6 +817,7 @@ async function openLibraryModal(node, textareaElement) {
     ["mine", t("mine")],
   ];
   let scope = "local";
+  let authorFilter = null;
   let allTags = [];
   let selectedTags = new Map();
   let viewMode = "grid";
@@ -827,6 +849,8 @@ async function openLibraryModal(node, textareaElement) {
 
   function setScope(next) {
     scope = next;
+    authorFilter = null;
+    authorBar.style.display = "none";
     for (const child of tabs.children) {
       child.classList.toggle("active", child.dataset.scope === next);
     }
@@ -849,6 +873,28 @@ async function openLibraryModal(node, textareaElement) {
     renderTagBar();
     void load();
   }
+
+  function setAuthorFilter(username, label) {
+    if (!username) return;
+    authorFilter = { username, label: label || username };
+    scope = "shared";
+    for (const child of tabs.children) {
+      child.classList.toggle("active", child.dataset.scope === "shared");
+    }
+    libraryView.style.display = "flex";
+    settingsView.style.display = "none";
+    scopeTitle.textContent = authorFilter.label;
+    scopeDescription.textContent = t("authorPrompts");
+    authorFilterLabel.textContent = `${t("curator")} · ${authorFilter.label}`;
+    authorBar.style.display = "flex";
+    search.value = "";
+    nsfwLabel.style.display = "none";
+    selectedTags.clear();
+    renderTagBar();
+    void load();
+  }
+
+  authorBack.addEventListener("click", () => setScope("shared"));
 
   function renderTagBar() {
     tagBar.innerHTML = "";
@@ -987,6 +1033,7 @@ async function openLibraryModal(node, textareaElement) {
           void load();
           void loadTags();
         },
+        onAuthorFilter: (username, label) => setAuthorFilter(username, label),
         onCloseLibrary: close,
       });
     card.addEventListener("click", (event) => {
@@ -1062,6 +1109,8 @@ async function openLibraryModal(node, textareaElement) {
       );
     }
     if (scope === "local" && nsfwCheck.checked) query.set("nsfw", "true");
+    if (scope === "shared" && authorFilter)
+      query.set("author", authorFilter.username);
     if (scope !== "local")
       query.set("scope", scope === "shared" ? "public" : "mine");
     if (scope === "local") {
@@ -1235,15 +1284,19 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   if (author) {
     const authorLine = document.createElement("span");
     authorLine.className = "promptai-detail-author";
-    authorLine.append(document.createTextNode(`${t("author")} `));
-    const website = externalUrl(prompt.author?.website);
-    if (website) {
-      const link = document.createElement("a");
-      link.href = website;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = author;
-      authorLine.append(link);
+    authorLine.append(document.createTextNode(`${t("curator")} `));
+    const canFilter =
+      options.scope === "shared" && Boolean(prompt.author?.username);
+    if (canFilter) {
+      const profile = document.createElement("button");
+      profile.type = "button";
+      profile.className = "promptai-detail-author-link";
+      profile.textContent = author;
+      profile.addEventListener("click", () => {
+        close();
+        options.onAuthorFilter?.(prompt.author.username, author);
+      });
+      authorLine.append(profile);
     } else {
       const name = document.createElement("span");
       name.textContent = author;
@@ -1264,17 +1317,32 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     meta.append(nsfw);
   }
   const sourceUrl = externalUrl(prompt.sourceUrl);
-  if (sourceUrl) {
-    const source = div("promptai-detail-source-inline");
-    const label = document.createElement("span");
-    label.textContent = `${t("source")} `;
-    const link = document.createElement("a");
-    link.href = sourceUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = hostOf(sourceUrl) || t("openSource");
-    source.append(label, link);
-    meta.append(source);
+  const websiteUrl = externalUrl(prompt.author?.website);
+  if (sourceUrl || websiteUrl) {
+    const links = div("promptai-detail-links");
+    if (websiteUrl) {
+      const website = document.createElement("span");
+      website.append(document.createTextNode(`${t("authorWebsite")} `));
+      const link = document.createElement("a");
+      link.href = websiteUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = hostOf(websiteUrl) || t("authorWebsite");
+      website.append(link);
+      links.append(website);
+    }
+    if (sourceUrl) {
+      const source = document.createElement("span");
+      source.append(document.createTextNode(`${t("source")} `));
+      const link = document.createElement("a");
+      link.href = sourceUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = hostOf(sourceUrl) || t("openSource");
+      source.append(link);
+      links.append(source);
+    }
+    meta.append(links);
   }
   if (meta.children.length) scroll.append(meta);
 
@@ -1316,14 +1384,62 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     scroll.append(section);
   }
 
-  addSection(t("promptZh"), prompt.promptZh || "");
-  addSection(t("promptEn"), prompt.promptEn || "");
+  const promptOptions = [
+    { lang: "zh", label: t("promptZh"), text: (prompt.promptZh || "").trim() },
+    { lang: "en", label: t("promptEn"), text: (prompt.promptEn || "").trim() },
+  ].filter((item) => item.text);
+  let activePrompt =
+    promptOptions.find((item) => item.lang === LOCALE) || promptOptions[0] || null;
+
+  const promptSection = div("promptai-detail-section promptai-detail-section-grow");
+  const promptHead = div("promptai-detail-section-head");
+  const promptLabel = document.createElement("span");
+  promptLabel.textContent = t("promptText");
+  const promptCopy = makeButton(t("copy"), "promptai-copy");
+  promptHead.append(promptLabel, promptCopy);
+  const promptTabs = div("promptai-detail-tabs");
+  const promptBox = div("promptai-prompt-box");
+  const promptTabButtons = new Map();
+  const renderPromptTabs = () => {
+    promptTabs.innerHTML = "";
+    promptTabButtons.clear();
+    for (const option of promptOptions) {
+      const button = makeButton(
+        option.label,
+        `promptai-copy promptai-detail-tab${activePrompt?.lang === option.lang ? " active" : ""}`,
+      );
+      button.type = "button";
+      button.addEventListener("click", () => {
+        activePrompt = option;
+        promptBox.textContent = option.text;
+        for (const [lang, tab] of promptTabButtons)
+          tab.classList.toggle("active", lang === option.lang);
+      });
+      promptTabButtons.set(option.lang, button);
+      promptTabs.append(button);
+    }
+  };
+  renderPromptTabs();
+  promptBox.textContent = activePrompt?.text || t("noPrompt");
+  promptCopy.addEventListener("click", async () => {
+    const value = activePrompt?.text || "";
+    if (!value) return;
+    const ok = await copyText(value);
+    if (!ok) return;
+    promptCopy.textContent = t("copied");
+    setTimeout(() => {
+      promptCopy.textContent = t("copy");
+    }, 1400);
+  });
+  promptSection.append(promptHead, promptTabs, promptBox);
+  scroll.append(promptSection);
+  grownSection = true;
   if (NEGATIVE_PROMPT_ENABLED) addSection(t("negative"), prompt.negativePrompt || "");
 
-  const text = promptBody(prompt);
   const overwrite = makeButton(t("overwriteWrite"), "promptai-primary");
   const append = makeButton(t("appendWrite"), "promptai-secondary");
   const write = (mode) => {
+    const text = activePrompt?.text || "";
     if (!text) {
       toast(t("noPrompt"), true);
       return;

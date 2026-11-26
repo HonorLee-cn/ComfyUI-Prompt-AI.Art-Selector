@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from typing import Any, Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import aiohttp
 from aiohttp import web
@@ -282,6 +282,7 @@ async def cloud_list(request: web.Request) -> web.Response:
         params["tags"] = request.query["tags"]
     if request.query.get("cursor"):
         params["cursor"] = request.query["cursor"]
+    author = request.query.get("author")
 
     if scope == "mine":
         if not get_api_key():
@@ -289,7 +290,10 @@ async def cloud_list(request: web.Request) -> web.Response:
         path = "/me/prompts"
         with_scope = True
     else:
-        path = "/prompts"
+        if author:
+            path = f"/users/{quote(author, safe='')}/prompts"
+        else:
+            path = "/prompts"
         with_scope = False
 
     try:
