@@ -1335,10 +1335,13 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
     if (thumbs.children.length) mediaPane.append(thumbs);
   }
 
+  const detailHeading = div("promptai-detail-heading");
   const title = document.createElement("h2");
   title.className = "promptai-detail-title";
   title.textContent = promptTitle(prompt);
-  scroll.append(title);
+  const headingActions = div("promptai-detail-heading-actions");
+  detailHeading.append(title, headingActions);
+  scroll.append(detailHeading);
 
   const meta = div("promptai-detail-meta");
   const author =
@@ -1510,15 +1513,20 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
   const writeActions = div("promptai-write-actions");
   writeActions.append(overwrite, append);
   actions.append(writeActions);
-  const extraActions = div("promptai-detail-extra");
 
   if (options.scope === "local") {
-    const edit = makeButton(t("edit"), "promptai-chip-action");
+    const edit = makeButton(
+      t("edit"),
+      "promptai-chip-action promptai-detail-heading-action",
+    );
     edit.addEventListener("click", () => {
       close();
       void openSaveModal(node, prompt, () => options.onChanged?.());
     });
-    const remove = makeButton(t("delete"), "promptai-danger");
+    const remove = makeButton(
+      t("delete"),
+      "promptai-danger promptai-detail-heading-action",
+    );
     remove.addEventListener("click", async () => {
       if (!confirm(t("confirmDelete"))) return;
       try {
@@ -1530,9 +1538,8 @@ function openPromptDetail(node, textareaElement, prompt, options = {}) {
         toast(error.message, true);
       }
     });
-    extraActions.append(edit, remove);
+    headingActions.append(edit, remove);
   }
-  if (extraActions.children.length) actions.append(extraActions);
 
   info.append(scroll, actions);
   layout.append(mediaPane, info);
@@ -2006,7 +2013,7 @@ async function openSaveModal(node, localPrompt = null, onSaved = null) {
   const promptLanguageLabel = document.createElement("span");
   promptLanguageLabel.textContent = t("promptLanguage");
   promptLanguageRow.append(promptLanguageLabel, promptLang.element);
-  promptField.append(promptFieldLabel, promptLanguageRow, prompt);
+  promptField.append(promptLanguageRow, promptFieldLabel, prompt);
   grid.append(
     field(t("title"), title),
     promptField,
