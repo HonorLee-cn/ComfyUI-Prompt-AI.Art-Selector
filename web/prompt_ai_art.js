@@ -642,19 +642,31 @@ function createSettingsPanel(onChanged, onNsfwChange = null) {
   const nsfwHint = document.createElement("small");
   nsfwHint.textContent = t("nsfwSettingHint");
   nsfwCopy.append(nsfwTitle, nsfwHint);
-  const nsfwToggle = document.createElement("label");
-  nsfwToggle.className = "promptai-switch";
-  const nsfwInput = document.createElement("input");
-  nsfwInput.type = "checkbox";
-  nsfwInput.checked = readNsfwPreference();
-  const nsfwTrack = document.createElement("span");
-  nsfwTrack.className = "promptai-switch-track";
-  nsfwToggle.append(nsfwInput, nsfwTrack);
-  nsfwRow.append(nsfwCopy, nsfwToggle);
-  nsfwInput.addEventListener("change", () => {
-    saveNsfwPreference(nsfwInput.checked);
-    onNsfwChange?.(nsfwInput.checked);
-  });
+  const nsfwChoice = div("promptai-nsfw-choice");
+  const nsfwOff = makeButton("Off", "promptai-nsfw-option off");
+  const nsfwOn = makeButton("On", "promptai-nsfw-option on");
+  nsfwOff.type = "button";
+  nsfwOn.type = "button";
+  nsfwChoice.append(nsfwOff, nsfwOn);
+
+  function renderNsfwChoice() {
+    const visible = readNsfwPreference();
+    nsfwOff.classList.toggle("active", !visible);
+    nsfwOn.classList.toggle("active", visible);
+    nsfwOff.setAttribute("aria-pressed", String(!visible));
+    nsfwOn.setAttribute("aria-pressed", String(visible));
+  }
+
+  function setNsfwVisible(visible: boolean) {
+    saveNsfwPreference(visible);
+    renderNsfwChoice();
+    onNsfwChange?.(visible);
+  }
+
+  nsfwOff.addEventListener("click", () => setNsfwVisible(false));
+  nsfwOn.addEventListener("click", () => setNsfwVisible(true));
+  renderNsfwChoice();
+  nsfwRow.append(nsfwCopy, nsfwChoice);
 
   const apiKey = input("", "password");
   apiKey.autocomplete = "new-password";
