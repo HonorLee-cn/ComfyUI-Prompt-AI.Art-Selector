@@ -37,8 +37,8 @@ class SettingsStorageTests(unittest.TestCase):
         legacy.write_text(
             json.dumps(
                 {
-                    "api_base": "http://localhost:3100",
-                    "web_base": "http://localhost:5174",
+                    "api_base": "https://legacy.invalid",
+                    "web_base": "https://legacy.invalid",
                 }
             ),
             encoding="utf-8",

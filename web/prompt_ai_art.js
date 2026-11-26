@@ -3,7 +3,7 @@ import { app } from "../../scripts/app.js";
 const API = "/prompt_ai_art/api";
 const NODE_CLASS = "PromptAIArtSelector";
 const BRAND_ICON = new URL("./prompt-ai-icon.png", import.meta.url).href;
-const SITE_URL = "http://192.168.3.236:5174";
+const SITE_URL = "https://prompt-ai.art";
 const NEGATIVE_PROMPT_ENABLED = false;
 
 const STRINGS = {

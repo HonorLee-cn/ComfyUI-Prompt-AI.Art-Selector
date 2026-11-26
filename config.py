@@ -6,9 +6,9 @@ Override endpoints with PROMPT_AI_ART_API_BASE / PROMPT_AI_ART_WEB_BASE.
 """
 from __future__ import annotations
 
-# Local/LAN defaults used while testing against the development server.
-DEFAULT_API_BASE = "http://192.168.3.236:3100"
-DEFAULT_WEB_BASE = "http://192.168.3.236:5174"
+# Production defaults. For local development, override with the env vars below.
+DEFAULT_API_BASE = "https://prompt-ai.art"
+DEFAULT_WEB_BASE = "https://prompt-ai.art"
 
 # Cloud proxy timeouts (seconds).
 CLOUD_API_TIMEOUT_SECONDS = 25

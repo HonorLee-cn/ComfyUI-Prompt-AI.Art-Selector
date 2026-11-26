@@ -50,8 +50,8 @@ ln -s "/path/to/ComfyUI-Prompt-AI.Art-Selector" /path/to/ComfyUI/custom_nodes/Co
 
 节点不直接访问 Prompt-AI.ART，而是通过同源 Python 路由代理：
 
-- 部署地址集中在 `config.py` 的 `DEFAULT_API_BASE` / `DEFAULT_WEB_BASE`，不再通过节点界面修改。
-- 如需临时调整，可在启动 ComfyUI 前设置环境变量 `PROMPT_AI_ART_API_BASE` / `PROMPT_AI_ART_WEB_BASE`；正式上线时改代码中的默认值或使用这两个变量。
+- 部署地址集中在 `config.py` 的 `DEFAULT_API_BASE` / `DEFAULT_WEB_BASE`，默认是生产域名 `https://prompt-ai.art`，不再通过节点界面修改。
+- 本地联调时可在启动 ComfyUI 前设置环境变量 `PROMPT_AI_ART_API_BASE` / `PROMPT_AI_ART_WEB_BASE` 指向本地服务，不需要改代码。
 - 共享库：公开、approved、非 NSFW；**未绑定 Key 也可以浏览和取用**，云端请求会自动降级为匿名访问。
 - 我的词库：本人全部内容，含待审核/已下架/私有；标状态但可直接选用。
 - 云端保存：图片先上传，再创建提示词，`source=comfyui`；未绑定时以匿名提交进入公共待审核区，绑定后保存到当前账号的私有库。
